@@ -1,0 +1,830 @@
+{
+  "id": "wzeller.filterbar",
+  "version": "26.12.0",
+  "name": "UI5 Filterbar",
+  "description": "Configurable SAPUI5 filter bar",
+  "newInstancePrefix": "Filterbar",
+  "icon": "https://tablericons.com/icons/outline/filter.svg",
+  "vendor": "Wolfgang Zeller",
+  "eula": "",
+  "license": "ISC",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "wzeller-filterbar",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/filterbar.js",
+      "integrity": "sha256-vaFPsyJ+pDz8aiD5Xj6nMve92gj39nDgg5HlmyeR4tM=",
+      "ignoreIntegrity": false
+    },
+    {
+      "kind": "builder",
+      "tag": "wzeller-filterbar-builder",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/builder-panel.js",
+      "integrity": "sha256-Dl4E97Ahu73PDByRBNmCV5Pg6oRY3G3QyaH32JA3abU=",
+      "ignoreIntegrity": false
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-filterbar-styling",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/styling-panel.js",
+      "integrity": "sha256-tYuVJIqJg1X6mE1ZfpSJVgjlFYTdtOR7w7BXV3iBq+k=",
+      "ignoreIntegrity": false
+    }
+  ],
+  "properties": {
+    "filterConfig": {
+      "type": "string",
+      "default": "[{\"id\":\"year\",\"label\":\"Geschäftsjahr\",\"type\":\"Select\",\"width\":140,\"options\":[{\"key\":\"2025\",\"text\":\"2025\"},{\"key\":\"2026\",\"text\":\"2026\"},{\"key\":\"2027\",\"text\":\"2027\"}],\"defaultValue\":\"2026\"},{\"id\":\"search\",\"label\":\"Suchbegriff\",\"type\":\"Input\",\"width\":200,\"options\":[],\"defaultValue\":\"\"},{\"id\":\"region\",\"label\":\"Region\",\"type\":\"MultiComboBox\",\"width\":200,\"options\":[{\"key\":\"EU\",\"text\":\"Europa\"},{\"key\":\"AS\",\"text\":\"Asien\"},{\"key\":\"AM\",\"text\":\"Amerika\"}],\"defaultValue\":\"EU\"},{\"id\":\"date\",\"label\":\"Stichtag\",\"type\":\"DatePicker\",\"width\":160,\"options\":[],\"defaultValue\":\"\"}]",
+      "description": "Ordered filter definition JSON"
+    },
+    "wrap": {
+      "type": "boolean",
+      "default": true
+    },
+    "showLabels": {
+      "type": "boolean",
+      "default": true
+    },
+    "width": {
+      "type": "integer",
+      "default": 780
+    },
+    "height": {
+      "type": "integer",
+      "default": 90
+    },
+    "labelPosition": {
+      "type": "string",
+      "default": "top",
+      "description": "Global label position for every field: top or left."
+    },
+    "showSearchButton": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show the search button at the right."
+    },
+    "showResetButton": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show the optional reset button at the right."
+    },
+    "useBackgroundColor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Use a custom widget background color instead of the default appearance."
+    },
+    "backgroundColor": {
+      "type": "string",
+      "default": "#FFFFFF",
+      "description": "Custom background color as a hexadecimal CSS color."
+    },
+    "fieldGapHorizontal": {
+      "type": "integer",
+      "default": 8,
+      "description": "Horizontal spacing between filter fields, in px."
+    },
+    "fieldGapVertical": {
+      "type": "integer",
+      "default": 8,
+      "description": "Vertical spacing between wrapped filter rows, in px."
+    },
+    "useTextColor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Override the theme color of field labels."
+    },
+    "textColor": {
+      "type": "string",
+      "default": "#1D2D3E",
+      "description": "Custom hexadecimal label text color."
+    },
+    "paddingLeft": {
+      "type": "integer",
+      "default": 8,
+      "description": "paddingLeft spacing in px (0–100)."
+    },
+    "paddingTop": {
+      "type": "integer",
+      "default": 8,
+      "description": "paddingTop spacing in px (0–100)."
+    },
+    "paddingRight": {
+      "type": "integer",
+      "default": 8,
+      "description": "paddingRight spacing in px (0–100)."
+    },
+    "paddingBottom": {
+      "type": "integer",
+      "default": 8,
+      "description": "paddingBottom spacing in px (0–100)."
+    },
+    "marginLeft": {
+      "type": "integer",
+      "default": 0,
+      "description": "marginLeft spacing in px (0–100)."
+    },
+    "marginTop": {
+      "type": "integer",
+      "default": 0,
+      "description": "marginTop spacing in px (0–100)."
+    },
+    "marginRight": {
+      "type": "integer",
+      "default": 0,
+      "description": "marginRight spacing in px (0–100)."
+    },
+    "marginBottom": {
+      "type": "integer",
+      "default": 0,
+      "description": "marginBottom spacing in px (0–100)."
+    }
+  },
+  "types": {
+    "FilterItem": {
+      "description": "A detached key/text record for a Select or MultiComboBox item.",
+      "properties": [
+        {
+          "name": "key",
+          "type": "string",
+          "mandatory": true,
+          "description": "Item key."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "mandatory": true,
+          "description": "Item text."
+        }
+      ]
+    }
+  },
+  "methods": {
+    "getInputValue": {
+      "description": "Returns the input text.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setInputValue": {
+      "description": "Sets the input text. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "description": "the input text"
+        }
+      ]
+    },
+    "getSelectSelectedKey": {
+      "description": "Returns the selected key (empty string clears the selection).",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setSelectSelectedKey": {
+      "description": "Sets the selected key (empty string clears the selection). Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "the selected key (empty string clears the selection)"
+        }
+      ]
+    },
+    "getSelectSelectedItem": {
+      "description": "Returns the selected item as detached key/text data, or empty key/text if none.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "FilterItem"
+    },
+    "getSelectItems": {
+      "description": "Returns available items as detached key/text data.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "FilterItem[]"
+    },
+    "addSelectItem": {
+      "description": "Adds one item using a unique nonempty key and its text.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Unique item key"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "Item text"
+        }
+      ]
+    },
+    "removeSelectItem": {
+      "description": "Removes an item by key and deselects it if selected.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Item key"
+        }
+      ]
+    },
+    "removeAllSelectItems": {
+      "description": "Removes all real items and clears the selection.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ]
+    },
+    "getMultiComboBoxSelectedKeys": {
+      "description": "Returns the selected keys (empty array clears selection).",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string[]"
+    },
+    "setMultiComboBoxSelectedKeys": {
+      "description": "Sets the selected keys (empty array clears selection). Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "keys",
+          "type": "string[]",
+          "description": "the selected keys (empty array clears selection)"
+        }
+      ]
+    },
+    "getMultiComboBoxSelectedItems": {
+      "description": "Returns selected items as detached key/text data in selection order.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "FilterItem[]"
+    },
+    "addMultiComboBoxSelectedKeys": {
+      "description": "Adds known keys to the current selection.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "keys",
+          "type": "string[]",
+          "description": "Keys to select"
+        }
+      ]
+    },
+    "removeMultiComboBoxSelectedKeys": {
+      "description": "Deselects the supplied keys, keeping other selected keys.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "keys",
+          "type": "string[]",
+          "description": "Keys to deselect"
+        }
+      ]
+    },
+    "getMultiComboBoxItems": {
+      "description": "Returns available items as detached key/text data.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "FilterItem[]"
+    },
+    "addMultiComboBoxItem": {
+      "description": "Adds one item using a unique nonempty key and its text.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Unique item key"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "Item text"
+        }
+      ]
+    },
+    "removeMultiComboBoxItem": {
+      "description": "Removes an item by key and deselects it if selected.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Item key"
+        }
+      ]
+    },
+    "removeAllMultiComboBoxItems": {
+      "description": "Removes all real items and clears the selection.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ]
+    },
+    "getDatepickerValue": {
+      "description": "Returns the formatted date value, or a complete range as start/end; empty string clears.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setDatepickerValue": {
+      "description": "Sets the formatted date value, or a complete range as start/end; empty string clears. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "description": "the formatted date value, or a complete range as start/end; empty string clears"
+        }
+      ]
+    },
+    "getDatepickerDateValue": {
+      "description": "Returns the start or single date as ISO yyyy-MM-dd (empty string clears the endpoint).",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setDatepickerDateValue": {
+      "description": "Sets the start or single date as ISO yyyy-MM-dd (empty string clears the endpoint). Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "dateValue",
+          "type": "string",
+          "description": "the start or single date as ISO yyyy-MM-dd (empty string clears the endpoint)"
+        }
+      ]
+    },
+    "getDatepickerSecondDateValue": {
+      "description": "Returns the end date of a range as ISO yyyy-MM-dd (empty string clears the endpoint).",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setDatepickerSecondDateValue": {
+      "description": "Sets the end date of a range as ISO yyyy-MM-dd (empty string clears the endpoint). Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "dateValue",
+          "type": "string",
+          "description": "the end date of a range as ISO yyyy-MM-dd (empty string clears the endpoint)"
+        }
+      ]
+    },
+    "getDatepickerDisplayFormat": {
+      "description": "Returns the display format (dd.MM.yyyy, MMM, yyyy or yyyy); a change of precision clears selection.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setDatepickerDisplayFormat": {
+      "description": "Sets the display format (dd.MM.yyyy, MMM, yyyy or yyyy); a change of precision clears selection. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "displayFormat",
+          "type": "string",
+          "description": "the display format (dd.MM.yyyy, MMM, yyyy or yyyy); a change of precision clears selection"
+        }
+      ]
+    },
+    "getDatepickerValueFormat": {
+      "description": "Returns the script value format compatible with the configured date precision.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setDatepickerValueFormat": {
+      "description": "Sets the script value format compatible with the configured date precision. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "valueFormat",
+          "type": "string",
+          "description": "the script value format compatible with the configured date precision"
+        }
+      ]
+    },
+    "getDatepickerMinDate": {
+      "description": "Returns the configured inclusive lower date bound as yyyy-MM-dd, or empty for none.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setDatepickerMinDate": {
+      "description": "Sets the configured inclusive lower date bound as yyyy-MM-dd, or empty for none. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "minDate",
+          "type": "string",
+          "description": "the configured inclusive lower date bound as yyyy-MM-dd, or empty for none"
+        }
+      ]
+    },
+    "getDatepickerMaxDate": {
+      "description": "Returns the configured inclusive upper date bound as yyyy-MM-dd, or empty for none.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setDatepickerMaxDate": {
+      "description": "Sets the configured inclusive upper date bound as yyyy-MM-dd, or empty for none. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "maxDate",
+          "type": "string",
+          "description": "the configured inclusive upper date bound as yyyy-MM-dd, or empty for none"
+        }
+      ]
+    },
+    "getSwitchState": {
+      "description": "Returns the switch state.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "boolean"
+    },
+    "setSwitchState": {
+      "description": "Sets the switch state. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "state",
+          "type": "boolean",
+          "description": "the switch state"
+        }
+      ]
+    },
+    "getSwitchCustomTextOn": {
+      "description": "Returns the configured custom text for the on state.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setSwitchCustomTextOn": {
+      "description": "Sets the configured custom text for the on state. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "the configured custom text for the on state"
+        }
+      ]
+    },
+    "getSwitchCustomTextOff": {
+      "description": "Returns the configured custom text for the off state.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setSwitchCustomTextOff": {
+      "description": "Sets the configured custom text for the off state. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "the configured custom text for the off state"
+        }
+      ]
+    },
+    "getSwitchType": {
+      "description": "Returns the native switch type (Default or AcceptReject).",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setSwitchType": {
+      "description": "Sets the native switch type (Default or AcceptReject). Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "the native switch type (Default or AcceptReject)"
+        }
+      ]
+    },
+    "isFilterVisible": {
+      "description": "Returns whether the filter is visible.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "boolean"
+    },
+    "setFilterVisible": {
+      "description": "Sets whether the filter is visible.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "visible",
+          "type": "boolean",
+          "description": "the filter is visible"
+        }
+      ]
+    },
+    "isFilterEnabled": {
+      "description": "Returns whether the filter is enabled.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "boolean"
+    },
+    "setFilterEnabled": {
+      "description": "Sets whether the filter is enabled.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "description": "the filter is enabled"
+        }
+      ]
+    },
+    "getFilterLabelText": {
+      "description": "Returns the field label text.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        }
+      ],
+      "returnType": "string"
+    },
+    "setFilterLabelText": {
+      "description": "Sets the field label text. Does not fire onFilterChange.",
+      "parameters": [
+        {
+          "name": "fieldId",
+          "type": "string",
+          "description": "Unique filter ID"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "the field label text"
+        }
+      ]
+    },
+    "isSearchButtonVisible": {
+      "description": "Returns whether the Search button is visible.",
+      "parameters": [],
+      "returnType": "boolean"
+    },
+    "setSearchButtonVisible": {
+      "description": "Sets whether the Search button is visible.",
+      "parameters": [
+        {
+          "name": "visible",
+          "type": "boolean",
+          "description": "the Search button is visible"
+        }
+      ]
+    },
+    "isSearchButtonEnabled": {
+      "description": "Returns the effective enabled state, including date validation.",
+      "parameters": [],
+      "returnType": "boolean"
+    },
+    "setSearchButtonEnabled": {
+      "description": "Sets the requested enabled state. Invalid active date fields still prevent searching.",
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "description": "Requested enabled state"
+        }
+      ]
+    },
+    "isResetButtonVisible": {
+      "description": "Returns whether the Reset button is visible.",
+      "parameters": [],
+      "returnType": "boolean"
+    },
+    "setResetButtonVisible": {
+      "description": "Sets whether the Reset button is visible.",
+      "parameters": [
+        {
+          "name": "visible",
+          "type": "boolean",
+          "description": "the Reset button is visible"
+        }
+      ]
+    },
+    "getChangedFieldId": {
+      "description": "Returns the ID of the last filter changed by the user; initially empty.",
+      "parameters": [],
+      "returnType": "string"
+    }
+  },
+  "events": {
+    "onFilterChange": {
+      "description": "Fired after a user changes a filter value."
+    },
+    "onSearch": {
+      "description": "Fired on Search button press if enabled and all visible enabled date fields are valid."
+    },
+    "onReset": {
+      "description": "Fired after the user presses Reset and default values have been restored."
+    }
+  }
+}
