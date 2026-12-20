@@ -13,22 +13,22 @@
       "kind": "main",
       "tag": "wzeller-filterbar",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/filterbar.js",
-      "integrity": "sha256-vaFPsyJ+pDz8aiD5Xj6nMve92gj39nDgg5HlmyeR4tM=",
-      "ignoreIntegrity": false
+      "integrity": "",
+      "ignoreIntegrity": true
     },
     {
       "kind": "builder",
       "tag": "wzeller-filterbar-builder",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/builder-panel.js",
-      "integrity": "sha256-Dl4E97Ahu73PDByRBNmCV5Pg6oRY3G3QyaH32JA3abU=",
-      "ignoreIntegrity": false
+      "integrity": "",
+      "ignoreIntegrity": true
     },
     {
       "kind": "styling",
       "tag": "wzeller-filterbar-styling",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/styling-panel.js",
-      "integrity": "sha256-tYuVJIqJg1X6mE1ZfpSJVgjlFYTdtOR7w7BXV3iBq+k=",
-      "ignoreIntegrity": false
+      "integrity": "",
+      "ignoreIntegrity": true
     }
   ],
   "properties": {
