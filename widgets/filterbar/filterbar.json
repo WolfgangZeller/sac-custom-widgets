@@ -41,10 +41,6 @@
       "type": "boolean",
       "default": true
     },
-    "showLabels": {
-      "type": "boolean",
-      "default": true
-    },
     "width": {
       "type": "integer",
       "default": 780
@@ -56,7 +52,7 @@
     "labelPosition": {
       "type": "string",
       "default": "top",
-      "description": "Global label position for every field: top or left."
+      "description": "Global label display for every field: top, left, or none."
     },
     "showSearchButton": {
       "type": "boolean",

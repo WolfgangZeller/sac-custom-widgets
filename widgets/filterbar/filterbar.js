@@ -1,7 +1,7 @@
 (function () {
     "use strict";
     const DEFAULT_CONFIG = "[{\"id\":\"year\",\"label\":\"Geschäftsjahr\",\"type\":\"Select\",\"width\":140,\"options\":[{\"key\":\"2025\",\"text\":\"2025\"},{\"key\":\"2026\",\"text\":\"2026\"},{\"key\":\"2027\",\"text\":\"2027\"}],\"defaultValue\":\"2026\"},{\"id\":\"search\",\"label\":\"Suchbegriff\",\"type\":\"Input\",\"width\":200,\"options\":[],\"defaultValue\":\"\"},{\"id\":\"region\",\"label\":\"Region\",\"type\":\"MultiComboBox\",\"width\":200,\"options\":[{\"key\":\"EU\",\"text\":\"Europa\"},{\"key\":\"AS\",\"text\":\"Asien\"},{\"key\":\"AM\",\"text\":\"Amerika\"}],\"defaultValue\":\"EU\"},{\"id\":\"date\",\"label\":\"Stichtag\",\"type\":\"DatePicker\",\"width\":160,\"options\":[],\"defaultValue\":\"\"}]";
-    const STYLE_DEFAULTS = {"wrap":true,"showLabels":true,"labelPosition":"top","showSearchButton":true,"showResetButton":false,"fieldGapHorizontal":8,"fieldGapVertical":8,"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+    const STYLE_DEFAULTS = {"wrap":true,"labelPosition":"top","showSearchButton":true,"showResetButton":false,"fieldGapHorizontal":8,"fieldGapVertical":8,"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
     const TYPES = ["Input", "Select", "MultiComboBox", "DatePicker", "Switch"];
     const SWITCH_TEXT_MODES = ["standard", "custom", "none", "icons"];
     const DATE_FORMATS = ["dd.MM.yyyy", "MMM, yyyy", "yyyy"];
@@ -146,7 +146,7 @@
             try{
 
                 if(Object.prototype.hasOwnProperty.call(changed,"filterConfig"))this._applyConfig(this._props.filterConfig);
-                else if(["wrap","showLabels","labelPosition","showSearchButton","showResetButton"].some(k=>Object.prototype.hasOwnProperty.call(changed,k)))this._render();
+                else if(["wrap","labelPosition","showSearchButton","showResetButton"].some(k=>Object.prototype.hasOwnProperty.call(changed,k)))this._render();
                 if(Object.keys(STYLE_DEFAULTS).some(k=>Object.prototype.hasOwnProperty.call(changed,k)))this._applyAppearance();
             }catch(e){this._error(e);}
         }
@@ -205,20 +205,20 @@
             if(f.type==="DatePicker"&&!validDateValue(f,text))return "";
             return text;
         }
-        _position(){return !this._props.showLabels?"none":this._props.labelPosition==="left"?"left":"top";}
         _render(){
             if(!this._root)return;
             const [FlexBox,VBox,Label,Input,Select,MultiComboBox,DatePicker,Item,FlexItemData,Text,HBox,Button,DateRangeSelection,ScrollContainer,Switch]=this._ui;
             this._root.destroyItems();this._controls.clear();this._boxes.clear();this._labels.clear();this._invalid.clear();
             const flexData=()=>new FlexItemData({growFactor:1,shrinkFactor:1,baseSize:"0%",minWidth:"0px"});
             const wrap=this._props.wrap;
+            const position=["top","left","none"].includes(this._props.labelPosition)?this._props.labelPosition:STYLE_DEFAULTS.labelPosition;
             const fieldBox=new FlexBox({width:wrap?"100%":"auto",alignItems:"End",alignContent:"Start",wrap:wrap?"Wrap":"NoWrap",layoutData:wrap?flexData():undefined});
             this._fieldBox=fieldBox;
             fieldBox.addEventDelegate({onAfterRendering:()=>this._applyGaps()});
             if(wrap)this._root.addItem(fieldBox);
             else this._root.addItem(new ScrollContainer({width:"100%",horizontal:true,vertical:false,content:[fieldBox],layoutData:flexData()}));
             for(const f of this._fields){
-                const value=this._values.get(f.id)||"", position=this._position(f);
+                const value=this._values.get(f.id)||"";
                 let c;
                 const update=v=>{try{this._userChange(f,v);}catch(e){this._error(e);}};
                 const settings={width:f.width+"px",enabled:f.enabled};
@@ -284,7 +284,7 @@
             const reset=new Button({text:"Zurücksetzen",type:"Transparent",visible:this._props.showResetButton,press:()=>{this._resetFilters();this.dispatchEvent(new Event("onReset"));}});
             reset.addStyleClass("sapUiTinyMarginBegin");
             // Separate action group remains at the right even when fields wrap or scroll.
-            const hasTop=this._fields.some(f=>f.visible&&this._position(f)==="top");
+            const hasTop=position==="top"&&this._fields.some(f=>f.visible);
             const actions=this._actions=new HBox({alignItems:"Center",visible:this._props.showSearchButton||this._props.showResetButton,items:[search,reset],layoutData:new FlexItemData({shrinkFactor:0})});
             if(hasTop){const spacer=new Label({text:"\u00a0",visible:true});const actionColumn=new VBox({items:[spacer,actions],visible:this._props.showSearchButton||this._props.showResetButton,layoutData:new FlexItemData({shrinkFactor:0})});this._root.addItem(actionColumn);}
             else this._root.addItem(actions);

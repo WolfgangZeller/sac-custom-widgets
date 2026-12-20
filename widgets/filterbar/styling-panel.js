@@ -70,7 +70,7 @@
         const normalizedColor = value => validColor(value) ? String(value).trim().toUpperCase() : "";
         const asBoolean = value => value === true || value === "true";
         const choices = {
-            labelPosition: ["top", "left"]
+            labelPosition: ["top", "left", "none"]
         };
         function normalize(key, value, defaults) {
             const fallback = defaults[key];
@@ -226,11 +226,10 @@
     })();
 
 
-    const defaults = {...PanelTemplate.standardDefaults, ...{"wrap":true,"showLabels":true,"labelPosition":"top","showSearchButton":true,"showResetButton":false,"fieldGapHorizontal":8,"fieldGapVertical":8}};
+    const defaults = {...PanelTemplate.standardDefaults, ...{"wrap":true,"labelPosition":"top","showSearchButton":true,"showResetButton":false,"fieldGapHorizontal":8,"fieldGapVertical":8}};
     const layout = [
         {key:"wrap",label:"Automatischer Zeilenumbruch",type:"boolean"},
-        {key:"showLabels",label:"Feldbeschriftungen anzeigen",type:"boolean"},
-        {key:"labelPosition",label:"Position der Feldbeschriftungen",type:"select",items:[["top","Oberhalb"],["left","Links daneben"]]},
+        {key:"labelPosition",label:"Feldbeschriftung",type:"select",items:[["top","Oben anzeigen"],["left","Links anzeigen"],["none","nicht anzeigen"]]},
         {key:"showSearchButton",label:"Button Suchen anzeigen",type:"boolean"},
         {key:"showResetButton",label:"Button Zurücksetzen anzeigen",type:"boolean"},
         {key:"fieldGapHorizontal",label:"Horizontaler Feldabstand",type:"number",max:100},
