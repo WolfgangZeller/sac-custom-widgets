@@ -80,6 +80,44 @@
             attempt();
         });
     }
+    // SAC owns the widget frame. Use its geometry and computed radii, never
+    // rewrite SAC elements or depend on SAC-specific class names.
+    const CORNERS=["borderTopLeftRadius","borderTopRightRadius","borderBottomRightRadius","borderBottomLeftRadius"];
+    function composedParent(node){return node.assignedSlot||node.parentElement||node.getRootNode?.().host||null;}
+    function sameFrame(a,b){
+      if(!a||!b||a.width<=0||a.height<=0||b.width<=0||b.height<=0)return false;
+      return ["left","top","right","bottom"].every(k=>Math.abs(a[k]-b[k])<=12);
+    }
+    function frameCandidates(host){
+      const box=host.getBoundingClientRect?.(), result=[], seen=new Set(), candidates=[];
+      function add(node){if(node&&node.nodeType===1&&!seen.has(node)){seen.add(node);candidates.push(node);}}
+      let node=host;
+      for(let i=0;node&&i<16;i++,node=composedParent(node)){
+        if(node.nodeType!==1)continue;
+        add(node);
+        if(sameFrame(box,node.getBoundingClientRect?.()))result.push(node);
+        // Some hosts render the frame as an adjacent background layer.
+        const parent=node.parentElement;
+        if(parent&&sameFrame(box,node.getBoundingClientRect?.())){
+          for(const sibling of Array.from(parent.children).slice(0,40)){
+            if(sibling!==node&&sameFrame(box,sibling.getBoundingClientRect?.()))add(sibling);
+          }
+        }
+      }
+      return {ancestors:result,candidates};
+    }
+    function frameRadii(host){
+      const view=host.ownerDocument?.defaultView;
+      if(!view||typeof host.getBoundingClientRect!=="function")return {radii:CORNERS.map(()=>"0px"),nodes:[]};
+      const {ancestors,candidates}=frameCandidates(host), box=host.getBoundingClientRect();
+      const related=[...ancestors,...candidates.filter(n=>!ancestors.includes(n)&&sameFrame(box,n.getBoundingClientRect?.()))];
+      let selected=null;
+      for(const node of related){
+        const css=view.getComputedStyle(node), values=CORNERS.map(k=>css[k]||"0px");
+        if(values.some(value=>value.split(/\s+/).some(part=>parseFloat(part)>0))){selected=values;break;}
+      }
+      return {radii:selected||CORNERS.map(()=>"0px"),nodes:candidates};
+    }
     class UI5Host extends HTMLElement {
         constructor() {
             super();
@@ -115,18 +153,57 @@
         constructor() {
             super();
             this._isMain=true;
+            // Keep the SAC frame itself; clip only the widget's owned content.
+            this._mount.style.overflow="hidden";
+            this._mount.style.boxSizing="border-box";
             this._props={filterConfig:DEFAULT_CONFIG,...STYLE_DEFAULTS};
             this._surface=document.createElement("div");
             this._surface.style.width="100%";
             this._surface.style.height="100%";
             this._surface.style.boxSizing="border-box";
             this._surface.style.overflow="auto";
+            this._surface.style.borderRadius="inherit";
             this._labels=new Map();
             this._fields=decode(DEFAULT_CONFIG);
             this._values=new Map(this._fields.map(f=>[f.id,this._normalize(f,f.defaultValue)]));
             this._rangeDrafts=new Map();
             this._controls=new Map();this._boxes=new Map();this._invalid=new Set();this._last="";this._searchEnabled=true;
         }
+        connectedCallback(){
+            super.connectedCallback();
+            this._watchFrame();
+        }
+        _watchFrame(){
+            try{
+                const view=this.ownerDocument?.defaultView;
+                if(!view||!this.isConnected)return;
+                const schedule=()=>{
+                    if(this._frameRequest!=null)return;
+                    this._frameRequest=view.requestAnimationFrame(()=>{
+                        this._frameRequest=null;
+                        if(this.isConnected)this._watchFrame();
+                    });
+                };
+                this._frameObserver?.disconnect();
+                if(typeof view.MutationObserver==="function"){
+                    this._frameObserver=new view.MutationObserver(schedule);
+                    for(const node of frameRadii(this).nodes)this._frameObserver.observe(node,{attributes:true,attributeFilter:["style","class"],childList:true});
+                }
+                if(!this._resizeObserver&&typeof view.ResizeObserver==="function"){
+                    this._resizeObserver=new view.ResizeObserver(schedule);
+                    this._resizeObserver.observe(this);
+                }
+                this._applyFrame();
+            }catch(error){console.error("[Filterbar] SAC frame observation",error);}
+        }
+        _applyFrame(){
+            try{
+                const {radii}=frameRadii(this);
+                for(let i=0;i<CORNERS.length;i++)this._mount.style[CORNERS[i]]=radii[i];
+            }catch(error){console.error("[Filterbar] SAC frame styling",error);}
+        }
+        onCustomWidgetResize(){this._watchFrame();}
+        onCustomWidgetDestroy(){this.disconnectedCallback();}
         async _start(epoch) {
             const modules=await load(["sap/m/FlexBox","sap/m/VBox","sap/m/Label","sap/m/Input","sap/m/Select","sap/m/MultiComboBox","sap/m/DatePicker","sap/ui/core/Item","sap/m/FlexItemData","sap/m/Text","sap/m/HBox","sap/m/Button","sap/m/DateRangeSelection","sap/m/ScrollContainer","sap/m/Switch","sap/ui/core/format/DateFormat","sap/ui/core/Locale"]);
             if(!this.isConnected||epoch!==this._epoch)return;
@@ -140,7 +217,16 @@
             this._mount.appendChild(this._surface);
             this._render();this._applyAppearance();this._root.placeAt(this._surface);
         }
-        disconnectedCallback(){super.disconnectedCallback();this._controls.clear();this._boxes.clear();this._labels.clear();this._invalid.clear();}
+        disconnectedCallback(){
+            this._frameObserver?.disconnect();this._resizeObserver?.disconnect();
+            this._frameObserver=null;this._resizeObserver=null;
+            if(this._frameRequest!=null){
+                this.ownerDocument?.defaultView?.cancelAnimationFrame(this._frameRequest);
+                this._frameRequest=null;
+            }
+            super.disconnectedCallback();
+            this._controls.clear();this._boxes.clear();this._labels.clear();this._invalid.clear();
+        }
         onCustomWidgetBeforeUpdate(changed){Object.assign(this._props,changed);}
         onCustomWidgetAfterUpdate(changed){
             try{
@@ -184,6 +270,7 @@
                 surface["padding"+side]=this._styleNumber("padding"+side)+"px";
             }
             surface.backgroundColor=this._styleColor("useBackgroundColor","backgroundColor");
+            this._applyFrame();
             for(const label of this._labels.values())this._applyLabelColor(label);
             this._applyGaps();
         }
