@@ -158,6 +158,7 @@
             this._mount.style.boxSizing="border-box";
             this._props={filterConfig:DEFAULT_CONFIG,...STYLE_DEFAULTS};
             this._surface=document.createElement("div");
+            this._surface.className="wzellerFilterbarSurface";
             this._surface.style.width="100%";
             this._surface.style.height="100%";
             this._surface.style.boxSizing="border-box";
@@ -215,6 +216,17 @@
             this._root=new FlexBox({width:"100%",alignItems:"Start",wrap:"NoWrap"});
             this._root.addEventDelegate({onAfterRendering:()=>this._applyGaps()});
             this._mount.appendChild(this._surface);
+            // SAC Canvas theming already makes InputBase wrappers transparent.
+            // Select has no equivalent public background property. Use a single
+            // scoped rule on its control root; let the theme handle all states.
+            const selectStyle=document.createElement("style");
+            selectStyle.textContent=`
+                .canvasTheming .wzellerFilterbarSurface .wzellerFilterbarSelect:where(:not(
+                    :hover, :focus-within, :active, .sapMSltPressed,
+                    .sapMSltDisabled, .sapMSltReadonly, .sapMSltState
+                )) { background: none; }
+            `;
+            this._mount.appendChild(selectStyle);
             this._render();this._applyAppearance();this._root.placeAt(this._surface);
         }
         disconnectedCallback(){
@@ -320,7 +332,10 @@
                     if(!v||this._normalize(f,v)!==v){this._setDateValid(f.id,false);return;}
                     this._setDateValid(f.id,true);update(v);
                 };
-                if(f.type==="Select")c=new Select({...settings,forceSelection:false,items:[new Item({key:"",text:"—"}),...f.options.map(o=>new Item(o))],selectedKey:value,change:e=>update(e.getSource().getSelectedKey())});
+                if(f.type==="Select"){
+                    c=new Select({...settings,forceSelection:false,items:[new Item({key:"",text:"—"}),...f.options.map(o=>new Item(o))],selectedKey:value,change:e=>update(e.getSource().getSelectedKey())});
+                    c.addStyleClass("wzellerFilterbarSelect");
+                }
                 else if(f.type==="MultiComboBox")c=new MultiComboBox({...settings,items:f.options.map(o=>new Item(o)),selectedKeys:value?value.split(","):[],selectionChange:e=>update(e.getSource().getSelectedKeys().join(","))});
                 else if(f.type==="Switch"){
                     // Native Switch properties only. A single space bypasses the localized On/Off fallback.
