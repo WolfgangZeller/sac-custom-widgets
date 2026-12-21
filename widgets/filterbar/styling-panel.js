@@ -269,5 +269,5 @@
             set(value){this._set(key,value);}
         });
     }
-    if (!customElements.get("wzeller-filterbar-styling")) customElements.define("wzeller-filterbar-styling",FilterbarStyling);
+    if (!customElements.get("wzeller-filterbar-styling-0")) customElements.define("wzeller-filterbar-styling-0",FilterbarStyling);
 })();

@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-const TAG="wzeller-ui5-header-panel-styling";
+const TAG="wzeller-ui5-header-panel-styling-0";
 if(customElements.get(TAG))return;
 /*
  * SAC Custom Widgets – wiederverwendbare SAPUI5-Styling-Panel-Vorlage.

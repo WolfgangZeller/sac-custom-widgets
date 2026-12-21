@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-const TAG="wzeller-ui5-header-panel-builder";
+const TAG="wzeller-ui5-header-panel-builder-0";
 if(customElements.get(TAG))return;
 const DEFAULTS={title:"Header",subtitle:"",subtitleAboveTitle:false};
 function load(names) {

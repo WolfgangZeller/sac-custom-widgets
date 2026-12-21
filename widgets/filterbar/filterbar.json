@@ -1,6 +1,6 @@
 {
   "id": "wzeller.filterbar",
-  "version": "26.12.0",
+  "version": "0.1.0",
   "name": "UI5 Filterbar",
   "description": "Configurable SAPUI5 filter bar",
   "newInstancePrefix": "Filterbar",
@@ -11,21 +11,21 @@
   "webcomponents": [
     {
       "kind": "main",
-      "tag": "wzeller-filterbar",
+      "tag": "wzeller-filterbar-0",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/filterbar.js",
       "integrity": "",
       "ignoreIntegrity": true
     },
     {
       "kind": "builder",
-      "tag": "wzeller-filterbar-builder",
+      "tag": "wzeller-filterbar-builder-0",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/builder-panel.js",
       "integrity": "",
       "ignoreIntegrity": true
     },
     {
       "kind": "styling",
-      "tag": "wzeller-filterbar-styling",
+      "tag": "wzeller-filterbar-styling-0",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/filterbar/styling-panel.js",
       "integrity": "",
       "ignoreIntegrity": true

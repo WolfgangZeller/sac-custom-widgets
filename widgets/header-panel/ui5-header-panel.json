@@ -1,6 +1,6 @@
 {
   "id": "wzeller.ui5.header.panel",
-  "version": "26.12.0",
+  "version": "0.1.0",
   "name": "UI5 Header Panel",
   "description": "SAPUI5 header with title, optional subtitle, configurable gradients and SVG background patterns.",
   "vendor": "Wolfgang Zeller",
@@ -10,21 +10,21 @@
   "webcomponents": [
     {
       "kind": "main",
-      "tag": "wzeller-ui5-header-panel",
+      "tag": "wzeller-ui5-header-panel-0",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/header-panel/ui5-header-panel.js",
       "integrity": "",
       "ignoreIntegrity": true
     },
     {
       "kind": "builder",
-      "tag": "wzeller-ui5-header-panel-builder",
+      "tag": "wzeller-ui5-header-panel-builder-0",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/header-panel/builder-panel.js",
       "integrity": "",
       "ignoreIntegrity": true
     },
     {
       "kind": "styling",
-      "tag": "wzeller-ui5-header-panel-styling",
+      "tag": "wzeller-ui5-header-panel-styling-0",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/header-panel/styling-panel.js",
       "integrity": "",
       "ignoreIntegrity": true

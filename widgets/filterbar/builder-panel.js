@@ -252,5 +252,5 @@
             }
         }
     }
-    if (!customElements.get("wzeller-filterbar-builder")) customElements.define("wzeller-filterbar-builder",FilterbarBuilder);
+    if (!customElements.get("wzeller-filterbar-builder-0")) customElements.define("wzeller-filterbar-builder-0",FilterbarBuilder);
 })();

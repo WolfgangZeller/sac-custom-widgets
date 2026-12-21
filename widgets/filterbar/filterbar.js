@@ -581,5 +581,5 @@
         _isValid(){return !this._fields.some(f=>f.visible&&f.enabled&&(this._invalid.has(f.id)||this._rangeDrafts.has(f.id)));}
         _search(){if(this.isSearchButtonEnabled())this.dispatchEvent(new Event("onSearch"));}
     }
-    if (!customElements.get("wzeller-filterbar")) customElements.define("wzeller-filterbar",Filterbar);
+    if (!customElements.get("wzeller-filterbar-0")) customElements.define("wzeller-filterbar-0",Filterbar);
 })();
