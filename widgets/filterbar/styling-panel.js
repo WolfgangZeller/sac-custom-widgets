@@ -57,7 +57,7 @@
             "sap/m/VBox", "sap/m/HBox", "sap/m/Panel", "sap/m/Label",
             "sap/m/CheckBox", "sap/m/Input", "sap/m/Select", "sap/ui/core/Item",
             "sap/m/Button", "sap/m/FlexItemData",
-            "sap/ui/unified/ColorPickerPopover"
+            "sap/ui/unified/ColorPickerPopover", "sap/m/Slider"
         ];
         const standardDefaults = Object.freeze({
             useTextColor: false, textColor: "#1D2D3E",
@@ -69,19 +69,19 @@
         const validColor = value => colorPattern.test(String(value ?? "").trim());
         const normalizedColor = value => validColor(value) ? String(value).trim().toUpperCase() : "";
         const asBoolean = value => value === true || value === "true";
-        const choices = {
-            labelPosition: ["top", "left", "none"]
-        };
-        function normalize(key, value, defaults) {
+        function normalize(key, value, defaults, layout = []) {
             const fallback = defaults[key];
+            const descriptor = layout.find(item => item.key === key);
+            if (descriptor?.type === "select") {
+                return descriptor.items.some(([id]) => id === value) ? value : fallback;
+            }
             if (typeof fallback === "boolean") return asBoolean(value);
             if (typeof fallback === "number") {
-                const max = 100;
+                const max = descriptor?.type === "number" ? (descriptor.max ?? 100) : 100;
                 const n = Number(value);
                 return Number.isInteger(n) && n >= 0 && n <= max ? n : fallback;
             }
             if (/Color$/.test(key)) return normalizedColor(value) || fallback;
-            if (choices[key]) return choices[key].includes(value) ? value : fallback;
             return typeof value === "string" ? value : fallback;
         }
         function pickerColor(event) {
@@ -99,10 +99,11 @@
             }
             return "#" + channels.map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
         }
-        function build({ui, defaults, initial, layout = [], sections = ["text", "background", "spacing"], onChange, onError}) {
-            const [VBox,HBox,Panel,Label,CheckBox,Input,Select,Item,Button,FlexItemData,ColorPickerPopover] = ui;
+        function build({ui, defaults, initial, layout = [], frame = [], sections = ["text", "background", "spacing"], onChange, onError}) {
+            const [VBox,HBox,Panel,Label,CheckBox,Input,Select,Item,Button,FlexItemData,ColorPickerPopover,Slider] = ui;
+            const descriptors = [...layout, ...frame];
             const values = {...defaults};
-            for (const key of Object.keys(defaults)) if (Object.prototype.hasOwnProperty.call(initial, key)) values[key] = normalize(key, initial[key], defaults);
+            for (const key of Object.keys(defaults)) if (Object.prototype.hasOwnProperty.call(initial, key)) values[key] = normalize(key, initial[key], defaults, descriptors);
             const syncers = [];
             const editors = {};
             const popovers = [];
@@ -148,12 +149,12 @@
                 return control;
             }
             function select(key, text, items) {
-                const control = editors[key] = new Select({width:"100%",selectedKey:values[key],items:items.map(([id,label])=>new Item({key:id,text:label})),change:e=>guard(()=>change({[key]:e.getSource().getSelectedKey()}))});
+                const control = editors[key] = new Select({width:"100%",selectedKey:values[key],items:items.map(([id,label])=>new Item({key:id,text:label})),change:e=>guard(()=>change({[key]:normalize(key,e.getSource().getSelectedKey(),defaults,descriptors)}))});
                 syncers.push(()=>control.setSelectedKey(values[key]));
                 return field(text,control);
             }
-            function numberInput(key, max=100) {
-                const control = editors[key] = new Input({type:"Number",width:"100%",value:String(values[key]),description:"px",fieldWidth:"75%",change:e=>guard(()=>{
+            function numberInput(key, max=100, extra={}) {
+                const control = editors[key] = new Input({type:"Number",width:"100%",value:String(values[key]),description:"px",fieldWidth:"75%",...extra,change:e=>guard(()=>{
                     const raw=String(e.getParameter("value")).trim(), n=Number(raw);
                     if (!raw || !Number.isInteger(n) || n<0 || n>max) {
                         control.setValueState("Error");control.setValueStateText("Ganze Zahl zwischen 0 und "+max+" eingeben.");
@@ -165,6 +166,28 @@
                 return control;
             }
             function numberField(key,text,max) { return field(text,numberInput(key,max)); }
+            function sliderField(key,text,max){
+                const input=numberInput(key,max,{width:"5.5rem",layoutData:new FlexItemData({shrinkFactor:0})});
+                input.addStyleClass("sapUiTinyMarginBegin");
+                const label=new Label({text,labelFor:input,wrapping:true});
+                const slider=editors[key+"Slider"]=new Slider({
+                    min:0,max,step:1,value:values[key],width:"100%",
+                    layoutData:new FlexItemData({growFactor:1,shrinkFactor:1,baseSize:"0%",minWidth:"0px"}),
+                    liveChange:e=>guard(()=>{
+                        input.setValue(String(normalize(key,e.getParameter("value"),defaults,descriptors)));
+                        input.setValueState("None");
+                    }),
+                    change:e=>guard(()=>{
+                        change({[key]:normalize(key,e.getParameter("value"),defaults,descriptors)});
+                    })
+                });
+                if(typeof slider.addAriaLabelledBy==="function")slider.addAriaLabelledBy(label);
+                syncers.push(()=>slider.setValue(values[key]));
+                const line=new HBox({width:"100%",alignItems:"Center",items:[slider,input]});
+                const group=new VBox({width:"100%",items:[label,line]});
+                group.addStyleClass("sapUiTinyMarginTop");
+                return group;
+            }
             function colorField(flag,key,text) {
                 const input = editors[key] = new Input({width:"100%",placeholder:"Theme-Standard",showValueHelp:true,
                     layoutData:new FlexItemData({growFactor:1,shrinkFactor:1,baseSize:"0%",minWidth:"0px"}),
@@ -193,12 +216,14 @@
                 group.addStyleClass("sapUiTinyMarginTop");
                 return group;
             }
-            const layoutContent = layout.map(item=>{
+            function descriptorControl(item){
                 if(item.type==="boolean")return checkbox(item.key,item.label);
                 if(item.type==="select")return select(item.key,item.label,item.items);
-                if(item.type==="number")return numberField(item.key,item.label,item.max);
-                throw new Error("Unknown layout control type: "+item.type);
-            });
+                if(item.type==="number")return item.slider?sliderField(item.key,item.label,item.max):numberField(item.key,item.label,item.max);
+                if(item.type==="color")return colorField(item.flag,item.key,item.label);
+                throw new Error("Unknown styling control type: "+item.type);
+            }
+            const layoutContent = layout.map(descriptorControl);
             section("Layout",layoutContent);
             if(sections.includes("text"))section("Text",[colorField("useTextColor","textColor","Textfarbe der Beschriftungen")]);
             if(sections.includes("background"))section("Hintergrund",[colorField("useBackgroundColor","backgroundColor","Hintergrundfarbe")]);
@@ -210,13 +235,21 @@
                 ]});
                 const inner=group("padding","Innenabstand"), outer=group("margin","Außenabstand");
                 outer.addStyleClass("sapUiSmallMarginTop");
-                section("Rand",[inner,outer]);
+                const content=[];
+                if(frame.length){
+                    content.push(new VBox({width:"100%",items:[
+                        new Label({text:"Rahmen",design:"Bold"}),
+                        ...frame.map(descriptorControl)
+                    ]}));
+                    inner.addStyleClass("sapUiSmallMarginTop");
+                }
+                section("Rand",[...content,inner,outer]);
             }
             sync();
             return {
                 root, editors,
                 update(patch){
-                    for(const key of Object.keys(defaults)) if(Object.prototype.hasOwnProperty.call(patch,key)) values[key]=normalize(key,patch[key],defaults);
+                    for(const key of Object.keys(defaults)) if(Object.prototype.hasOwnProperty.call(patch,key)) values[key]=normalize(key,patch[key],defaults,descriptors);
                     sync();
                 },
                 close(){popovers.forEach(p=>p.close());}
@@ -225,8 +258,7 @@
         return {modules,standardDefaults,normalize,build};
     })();
 
-
-    const defaults = {...PanelTemplate.standardDefaults, ...{"wrap":true,"labelPosition":"top","showSearchButton":true,"showResetButton":false,"fieldGapHorizontal":8,"fieldGapVertical":8}};
+    const defaults = {...PanelTemplate.standardDefaults, ...{"wrap":true,"labelPosition":"top","showSearchButton":true,"showResetButton":false,"fieldGapHorizontal":8,"fieldGapVertical":8,"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81"}};
     const layout = [
         {key:"wrap",label:"Automatischer Zeilenumbruch",type:"boolean"},
         {key:"labelPosition",label:"Feldbeschriftung",type:"select",items:[["top","Oben anzeigen"],["left","Links anzeigen"],["none","nicht anzeigen"]]},
@@ -235,23 +267,30 @@
         {key:"fieldGapHorizontal",label:"Horizontaler Feldabstand",type:"number",max:100},
         {key:"fieldGapVertical",label:"Vertikaler Feldabstand",type:"number",max:100}
     ];
+    const frame = [
+        {key:"borderStyle",label:"Rahmenstil",type:"select",items:[["none","Kein"],["solid","Durchgezogen"],["dashed","Gestrichelt"],["dotted","Gepunktet"]]},
+        {key:"borderWidth",label:"Rahmenbreite",type:"number",max:100},
+        {key:"borderRadius",label:"Eckenradius",type:"number",max:20,slider:true},
+        {key:"borderColor",flag:"useBorderColor",label:"Rahmenfarbe",type:"color"}
+    ];
+    const descriptors = [...layout,...frame];
     class FilterbarStyling extends UI5Host {
         constructor(){super();this._settings={...defaults};this._panel=null;}
         _set(key,value){
-            this._settings[key]=PanelTemplate.normalize(key,value,defaults);
+            this._settings[key]=PanelTemplate.normalize(key,value,defaults,descriptors);
             if(this._panel)this._panel.update({[key]:this._settings[key]});
         }
         onCustomWidgetAfterUpdate(changed){
             const patch={};
             for(const key of Object.keys(defaults))if(Object.prototype.hasOwnProperty.call(changed,key)){
-                patch[key]=this._settings[key]=PanelTemplate.normalize(key,changed[key],defaults);
+                patch[key]=this._settings[key]=PanelTemplate.normalize(key,changed[key],defaults,descriptors);
             }
             if(this._panel)this._panel.update(patch);
         }
         async _start(epoch){
             const ui=await load(PanelTemplate.modules);
             if(!this.isConnected||epoch!==this._epoch)return;
-            this._panel=PanelTemplate.build({ui,defaults,initial:this._settings,layout,
+            this._panel=PanelTemplate.build({ui,defaults,initial:this._settings,layout,frame,
                 onChange:patch=>{Object.assign(this._settings,patch);this._publish(patch);},
                 onError:e=>this._error(e)});
             this._root=this._panel.root;

@@ -1,7 +1,7 @@
 (function () {
     "use strict";
     const DEFAULT_CONFIG = "[{\"id\":\"year\",\"label\":\"Geschäftsjahr\",\"type\":\"Select\",\"width\":140,\"options\":[{\"key\":\"2025\",\"text\":\"2025\"},{\"key\":\"2026\",\"text\":\"2026\"},{\"key\":\"2027\",\"text\":\"2027\"}],\"defaultValue\":\"2026\"},{\"id\":\"search\",\"label\":\"Suchbegriff\",\"type\":\"Input\",\"width\":200,\"options\":[],\"defaultValue\":\"\"},{\"id\":\"region\",\"label\":\"Region\",\"type\":\"MultiComboBox\",\"width\":200,\"options\":[{\"key\":\"EU\",\"text\":\"Europa\"},{\"key\":\"AS\",\"text\":\"Asien\"},{\"key\":\"AM\",\"text\":\"Amerika\"}],\"defaultValue\":\"EU\"},{\"id\":\"date\",\"label\":\"Stichtag\",\"type\":\"DatePicker\",\"width\":160,\"options\":[],\"defaultValue\":\"\"}]";
-    const STYLE_DEFAULTS = {"wrap":true,"labelPosition":"top","showSearchButton":true,"showResetButton":false,"fieldGapHorizontal":8,"fieldGapVertical":8,"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+    const STYLE_DEFAULTS = {"wrap":true,"labelPosition":"top","showSearchButton":true,"showResetButton":false,"fieldGapHorizontal":8,"fieldGapVertical":8,"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0,"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81"};
     const TYPES = ["Input", "Select", "MultiComboBox", "DatePicker", "Switch"];
     const SWITCH_TEXT_MODES = ["standard", "custom", "none", "icons"];
     const DATE_FORMATS = ["dd.MM.yyyy", "MMM, yyyy", "yyyy"];
@@ -80,44 +80,6 @@
             attempt();
         });
     }
-    // SAC owns the widget frame. Use its geometry and computed radii, never
-    // rewrite SAC elements or depend on SAC-specific class names.
-    const CORNERS=["borderTopLeftRadius","borderTopRightRadius","borderBottomRightRadius","borderBottomLeftRadius"];
-    function composedParent(node){return node.assignedSlot||node.parentElement||node.getRootNode?.().host||null;}
-    function sameFrame(a,b){
-      if(!a||!b||a.width<=0||a.height<=0||b.width<=0||b.height<=0)return false;
-      return ["left","top","right","bottom"].every(k=>Math.abs(a[k]-b[k])<=12);
-    }
-    function frameCandidates(host){
-      const box=host.getBoundingClientRect?.(), result=[], seen=new Set(), candidates=[];
-      function add(node){if(node&&node.nodeType===1&&!seen.has(node)){seen.add(node);candidates.push(node);}}
-      let node=host;
-      for(let i=0;node&&i<16;i++,node=composedParent(node)){
-        if(node.nodeType!==1)continue;
-        add(node);
-        if(sameFrame(box,node.getBoundingClientRect?.()))result.push(node);
-        // Some hosts render the frame as an adjacent background layer.
-        const parent=node.parentElement;
-        if(parent&&sameFrame(box,node.getBoundingClientRect?.())){
-          for(const sibling of Array.from(parent.children).slice(0,40)){
-            if(sibling!==node&&sameFrame(box,sibling.getBoundingClientRect?.()))add(sibling);
-          }
-        }
-      }
-      return {ancestors:result,candidates};
-    }
-    function frameRadii(host){
-      const view=host.ownerDocument?.defaultView;
-      if(!view||typeof host.getBoundingClientRect!=="function")return {radii:CORNERS.map(()=>"0px"),nodes:[]};
-      const {ancestors,candidates}=frameCandidates(host), box=host.getBoundingClientRect();
-      const related=[...ancestors,...candidates.filter(n=>!ancestors.includes(n)&&sameFrame(box,n.getBoundingClientRect?.()))];
-      let selected=null;
-      for(const node of related){
-        const css=view.getComputedStyle(node), values=CORNERS.map(k=>css[k]||"0px");
-        if(values.some(value=>value.split(/\s+/).some(part=>parseFloat(part)>0))){selected=values;break;}
-      }
-      return {radii:selected||CORNERS.map(()=>"0px"),nodes:candidates};
-    }
     class UI5Host extends HTMLElement {
         constructor() {
             super();
@@ -153,7 +115,7 @@
         constructor() {
             super();
             this._isMain=true;
-            // Keep the SAC frame itself; clip only the widget's owned content.
+            // Outer mount reserves space for the independently styled widget surface.
             this._mount.style.overflow="hidden";
             this._mount.style.boxSizing="border-box";
             this._props={filterConfig:DEFAULT_CONFIG,...STYLE_DEFAULTS};
@@ -163,52 +125,27 @@
             this._surface.style.height="100%";
             this._surface.style.boxSizing="border-box";
             this._surface.style.overflow="auto";
-            this._surface.style.borderRadius="inherit";
+
             this._labels=new Map();
             this._fields=decode(DEFAULT_CONFIG);
             this._values=new Map(this._fields.map(f=>[f.id,this._normalize(f,f.defaultValue)]));
             this._rangeDrafts=new Map();
             this._controls=new Map();this._boxes=new Map();this._invalid=new Set();this._last="";this._searchEnabled=true;
         }
-        connectedCallback(){
-            super.connectedCallback();
-            this._watchFrame();
-        }
-        _watchFrame(){
-            try{
-                const view=this.ownerDocument?.defaultView;
-                if(!view||!this.isConnected)return;
-                const schedule=()=>{
-                    if(this._frameRequest!=null)return;
-                    this._frameRequest=view.requestAnimationFrame(()=>{
-                        this._frameRequest=null;
-                        if(this.isConnected)this._watchFrame();
-                    });
-                };
-                this._frameObserver?.disconnect();
-                if(typeof view.MutationObserver==="function"){
-                    this._frameObserver=new view.MutationObserver(schedule);
-                    for(const node of frameRadii(this).nodes)this._frameObserver.observe(node,{attributes:true,attributeFilter:["style","class"],childList:true});
-                }
-                if(!this._resizeObserver&&typeof view.ResizeObserver==="function"){
-                    this._resizeObserver=new view.ResizeObserver(schedule);
-                    this._resizeObserver.observe(this);
-                }
-                this._applyFrame();
-            }catch(error){console.error("[Filterbar] SAC frame observation",error);}
-        }
-        _applyFrame(){
-            try{
-                const {radii}=frameRadii(this);
-                for(let i=0;i<CORNERS.length;i++)this._mount.style[CORNERS[i]]=radii[i];
-            }catch(error){console.error("[Filterbar] SAC frame styling",error);}
-        }
-        onCustomWidgetResize(){this._watchFrame();}
         onCustomWidgetDestroy(){this.disconnectedCallback();}
         async _start(epoch) {
-            const modules=await load(["sap/m/FlexBox","sap/m/VBox","sap/m/Label","sap/m/Input","sap/m/Select","sap/m/MultiComboBox","sap/m/DatePicker","sap/ui/core/Item","sap/m/FlexItemData","sap/m/Text","sap/m/HBox","sap/m/Button","sap/m/DateRangeSelection","sap/m/ScrollContainer","sap/m/Switch","sap/ui/core/format/DateFormat","sap/ui/core/Locale"]);
+            const modules=await load(["sap/m/FlexBox","sap/m/VBox","sap/m/Label","sap/m/Input","sap/m/Select","sap/m/MultiComboBox","sap/m/DatePicker","sap/ui/core/Item","sap/m/FlexItemData","sap/m/Text","sap/m/HBox","sap/m/Button","sap/m/DateRangeSelection","sap/m/ScrollContainer","sap/m/Switch","sap/ui/core/format/DateFormat","sap/ui/core/Locale","sap/ui/core/theming/Parameters"]);
             if(!this.isConnected||epoch!==this._epoch)return;
             this._ui=modules;
+            this._themeParameters=modules[17];
+            // CSS variables track modern themes automatically. Refresh the
+            // public theme-parameter fallback when an older theme changes.
+            const core=typeof sap.ui.getCore==="function"?sap.ui.getCore():null;
+            if(typeof core?.attachThemeChanged==="function"&&typeof core?.detachThemeChanged==="function"){
+                const changed=()=>{try{this._applyAppearance();}catch(error){this._error(error);}};
+                core.attachThemeChanged(changed);
+                this._detachTheme=()=>core.detachThemeChanged(changed);
+            }
             const DateFormat=modules[15], Locale=modules[16];
             this._dateFormatters=new Map(DATE_FORMATS.map(format=>[format,DateFormat.getDateInstance({pattern:VALUE_FORMATS[format],strictParsing:true,calendarType:"Gregorian"},new Locale("en-US"))]));
             this._apiFormatters=new Map(Object.values(ALLOWED_VALUE_FORMATS).flat().map(pattern=>[pattern,DateFormat.getDateInstance({pattern,strictParsing:true,calendarType:"Gregorian"})]));
@@ -230,12 +167,7 @@
             this._render();this._applyAppearance();this._root.placeAt(this._surface);
         }
         disconnectedCallback(){
-            this._frameObserver?.disconnect();this._resizeObserver?.disconnect();
-            this._frameObserver=null;this._resizeObserver=null;
-            if(this._frameRequest!=null){
-                this.ownerDocument?.defaultView?.cancelAnimationFrame(this._frameRequest);
-                this._frameRequest=null;
-            }
+            this._detachTheme?.();this._detachTheme=null;this._themeParameters=null;
             super.disconnectedCallback();
             this._controls.clear();this._boxes.clear();this._labels.clear();this._invalid.clear();
         }
@@ -259,6 +191,17 @@
             console.error("[Filterbar] Invalid color for "+key+":",color);
             return "";
         }
+        _themeBorderColor(){
+            let fallback="currentColor";
+            try{
+                if(typeof this._themeParameters?.get==="function"){
+                    const value=this._themeParameters.get("sapUiGroupContentBorderColor",this._root) ||
+                        this._themeParameters.get("sapUiFieldBorderColor",this._root);
+                    if(typeof value==="string"&&value.trim())fallback=value.trim();
+                }
+            }catch(error){console.error("[Filterbar] Theme border color",error);}
+            return "var(--sapGroup_ContentBorderColor, var(--sapField_BorderColor, "+fallback+"))";
+        }
         _applyLabelColor(label){
             const dom=label.getDomRef();
             if(dom)dom.style.color=this._styleColor("useTextColor","textColor");
@@ -275,14 +218,18 @@
         }
         _applyAppearance(){
             // The outer mount reserves margin inside the SAC container.
-            // The owned surface carries padding and background.
+            // The owned surface carries padding, background and its own frame.
             const mount=this._mount.style,surface=this._surface.style;
             for(const side of ["Top","Right","Bottom","Left"]){
                 mount["padding"+side]=this._styleNumber("margin"+side)+"px";
                 surface["padding"+side]=this._styleNumber("padding"+side)+"px";
             }
             surface.backgroundColor=this._styleColor("useBackgroundColor","backgroundColor");
-            this._applyFrame();
+            const style=this._props.borderStyle;
+            surface.borderStyle=["none","solid","dashed","dotted"].includes(style)?style:STYLE_DEFAULTS.borderStyle;
+            surface.borderWidth=this._styleNumber("borderWidth")+"px";
+            surface.borderRadius=this._styleNumber("borderRadius",20)+"px";
+            surface.borderColor=this._styleColor("useBorderColor","borderColor")||this._themeBorderColor();
             for(const label of this._labels.values())this._applyLabelColor(label);
             this._applyGaps();
         }

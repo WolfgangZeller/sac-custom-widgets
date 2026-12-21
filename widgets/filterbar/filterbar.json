@@ -1,6 +1,6 @@
 {
   "id": "wzeller.filterbar",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "name": "UI5 Filterbar",
   "description": "Configurable SAPUI5 filter bar",
   "newInstancePrefix": "Filterbar",
@@ -93,6 +93,31 @@
       "type": "string",
       "default": "#1D2D3E",
       "description": "Custom hexadecimal label text color."
+    },
+    "borderStyle": {
+      "type": "string",
+      "default": "none",
+      "description": "Widget-owned frame line style: none, solid, dashed, or dotted."
+    },
+    "borderWidth": {
+      "type": "integer",
+      "default": 1,
+      "description": "Widget frame line width in px (0–100)."
+    },
+    "borderRadius": {
+      "type": "integer",
+      "default": 0,
+      "description": "Widget corner radius in px (0–20), including when no border line is shown."
+    },
+    "useBorderColor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Use a custom frame color instead of the SAP theme border color."
+    },
+    "borderColor": {
+      "type": "string",
+      "default": "#556B81",
+      "description": "Custom frame color as a hexadecimal CSS color."
     },
     "paddingLeft": {
       "type": "integer",
