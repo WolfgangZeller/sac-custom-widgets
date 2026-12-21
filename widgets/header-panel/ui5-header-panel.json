@@ -1,0 +1,182 @@
+{
+  "id": "wzeller.ui5.header.panel",
+  "version": "26.12.0",
+  "name": "UI5 Header Panel",
+  "description": "SAPUI5 header with title, optional subtitle, configurable gradients and SVG background patterns.",
+  "vendor": "Wolfgang Zeller",
+  "license": "ISC",
+  "icon": "https://tablericons.com/icons/outline/layout-navbar.svg",
+  "newInstancePrefix": "HeaderPanel",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "wzeller-ui5-header-panel",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/header-panel/ui5-header-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    },
+    {
+      "kind": "builder",
+      "tag": "wzeller-ui5-header-panel-builder",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/header-panel/builder-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-ui5-header-panel-styling",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/header-panel/styling-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    }
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "default": "Header"
+    },
+    "subtitle": {
+      "type": "string",
+      "default": ""
+    },
+    "horizontalAlign": {
+      "type": "string",
+      "default": "Begin"
+    },
+    "verticalAlign": {
+      "type": "string",
+      "default": "Center"
+    },
+    "textGap": {
+      "type": "integer",
+      "default": 4
+    },
+    "titleSize": {
+      "type": "integer",
+      "default": 0
+    },
+    "subtitleSize": {
+      "type": "integer",
+      "default": 0
+    },
+    "useTextColor": {
+      "type": "boolean",
+      "default": false
+    },
+    "textColor": {
+      "type": "string",
+      "default": "#1D2D3E"
+    },
+    "backgroundType": {
+      "type": "string",
+      "default": "theme"
+    },
+    "useBackgroundColor": {
+      "type": "boolean",
+      "default": false
+    },
+    "backgroundColor": {
+      "type": "string",
+      "default": "#FFFFFF"
+    },
+    "useGradientEndColor": {
+      "type": "boolean",
+      "default": false
+    },
+    "gradientEndColor": {
+      "type": "string",
+      "default": "#003E85"
+    },
+    "gradientAngle": {
+      "type": "integer",
+      "default": 135
+    },
+    "backgroundPattern": {
+      "type": "string",
+      "default": "none"
+    },
+    "patternOpacity": {
+      "type": "integer",
+      "default": 100
+    },
+    "borderRadius": {
+      "type": "integer",
+      "default": 0
+    },
+    "paddingLeft": {
+      "type": "integer",
+      "default": 8
+    },
+    "paddingTop": {
+      "type": "integer",
+      "default": 8
+    },
+    "paddingRight": {
+      "type": "integer",
+      "default": 8
+    },
+    "paddingBottom": {
+      "type": "integer",
+      "default": 8
+    },
+    "marginLeft": {
+      "type": "integer",
+      "default": 0
+    },
+    "marginTop": {
+      "type": "integer",
+      "default": 0
+    },
+    "marginRight": {
+      "type": "integer",
+      "default": 0
+    },
+    "marginBottom": {
+      "type": "integer",
+      "default": 0
+    },
+    "width": {
+      "type": "integer",
+      "default": 800
+    },
+    "height": {
+      "type": "integer",
+      "default": 130
+    }
+  },
+  "methods": {
+    "getTitle": {
+      "description": "Returns the title.",
+      "returnType": "string",
+      "body": "return this.title;"
+    },
+    "setTitle": {
+      "description": "Sets the title.",
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "New text."
+        }
+      ],
+      "body": "this.title = text;"
+    },
+    "getSubtitle": {
+      "description": "Returns the subtitle.",
+      "returnType": "string",
+      "body": "return this.subtitle;"
+    },
+    "setSubtitle": {
+      "description": "Sets the subtitle.",
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "New text."
+        }
+      ],
+      "body": "this.subtitle = text;"
+    }
+  },
+  "events": {}
+}
