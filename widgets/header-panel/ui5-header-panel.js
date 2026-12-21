@@ -2,8 +2,8 @@
 "use strict";
 const TAG="wzeller-ui5-header-panel";
 if(customElements.get(TAG))return;
-const DEFAULTS={"title":"Header","subtitle":"","horizontalAlign":"Begin","verticalAlign":"Center","textGap":4,"titleSize":0,"subtitleSize":0,"useTextColor":false,"textColor":"#1D2D3E","backgroundType":"theme","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useGradientEndColor":false,"gradientEndColor":"#003E85","gradientAngle":135,"backgroundPattern":"none","patternOpacity":100,"borderRadius":0,"paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
-const DESCRIPTORS=[{"key":"horizontalAlign","type":"select","label":"Horizontale Ausrichtung","items":[["Begin","Links"],["Center","Mitte"],["End","Rechts"]]},{"key":"verticalAlign","type":"select","label":"Vertikale Ausrichtung","items":[["Start","Oben"],["Center","Mitte"],["End","Unten"]]},{"key":"textGap","type":"number","label":"Textabstand"},{"key":"titleSize","type":"number","label":"Titelgröße (0 = Theme)","max":100,"section":"text"},{"key":"subtitleSize","type":"number","label":"Untertitelgröße (0 = Theme)","max":100,"section":"text"},{"key":"backgroundType","type":"select","label":"Hintergrundtyp","items":[["theme","Theme-Standard"],["solid","Einfarbig"],["gradient","Farbverlauf"]],"section":"background"},{"key":"gradientAngle","type":"number","label":"Verlaufswinkel","max":360,"unit":"°","section":"background","when":["backgroundType","gradient"]},{"key":"backgroundPattern","type":"select","label":"Hintergrundmuster","items":[["none","Kein Muster"],["auroraRibbons","Aurora Ribbons"],["orbitalPaths","Orbital Paths"],["constellation","Constellation"],["isometricCubes","Isometric Cubes"],["herringbone","Herringbone"],["leafVeins","Leaf Veins"],["digitalMosaic","Digital Mosaic"],["flowField","Flow Field"],["radarGrid","Radar Grid"],["mountainLayers","Mountain Layers"]],"section":"background"},{"key":"patternOpacity","type":"number","label":"Musterdeckkraft","max":100,"unit":"%","section":"background","unless":["backgroundPattern","none"]},{"key":"borderRadius","type":"number","label":"Eckenradius","max":100,"section":"spacing"}];
+const DEFAULTS={"title":"Header","subtitle":"","horizontalAlign":"Begin","verticalAlign":"Center","textGap":4,"subtitlePosition":"below","titleSize":0,"subtitleSize":0,"useTextColor":false,"textColor":"#1D2D3E","backgroundType":"theme","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useGradientEndColor":false,"gradientEndColor":"#003E85","gradientAngle":135,"backgroundPattern":"none","patternOpacity":100,"paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+const DESCRIPTORS=[{"key":"horizontalAlign","type":"select","label":"Horizontale Ausrichtung","items":[["Begin","Links"],["Center","Mitte"],["End","Rechts"]]},{"key":"verticalAlign","type":"select","label":"Vertikale Ausrichtung","items":[["Start","Oben"],["Center","Mitte"],["End","Unten"]]},{"key":"textGap","type":"number","label":"Textabstand"},{"key":"subtitlePosition","type":"select","label":"Position Untertitel","items":[["above","Über dem Titel"],["below","Unter dem Titel"]]},{"key":"titleSize","type":"number","label":"Titelgröße","max":100,"section":"text","themeFont":"title"},{"key":"subtitleSize","type":"number","label":"Untertitelgröße","max":100,"section":"text","themeFont":"subtitle"},{"key":"backgroundType","type":"select","label":"Hintergrundtyp","items":[["theme","Theme-Standard"],["solid","Einfarbig"],["gradient","Farbverlauf"]],"section":"background"},{"key":"gradientAngle","type":"number","label":"Verlaufswinkel","max":360,"unit":"°","section":"background","when":["backgroundType","gradient"]},{"key":"backgroundPattern","type":"select","label":"Hintergrundmuster","items":[["none","Kein Muster"],["auroraRibbons","Aurora Ribbons"],["orbitalPaths","Orbital Paths"],["constellation","Constellation"],["isometricCubes","Isometric Cubes"],["herringbone","Herringbone"],["leafVeins","Leaf Veins"],["digitalMosaic","Digital Mosaic"],["flowField","Flow Field"],["radarGrid","Radar Grid"],["mountainLayers","Mountain Layers"]],"section":"background"},{"key":"patternOpacity","type":"number","label":"Musterdeckkraft","max":100,"unit":"%","section":"background","unless":["backgroundPattern","none"]}];
 function normalize(key,value){
   const fallback=DEFAULTS[key], d=DESCRIPTORS.find(x=>x.key===key);
   if(d?.type==="select")return d.items.some(([id])=>id===value)?value:fallback;
@@ -703,6 +703,66 @@ const svgPatterns = Object.freeze({
     })
   });
   
+const FONT_TOKENS={title:["sapFontHeader3Size","1.5rem"],subtitle:["sapFontSize","0.875rem"]};
+function themeFont(kind,element,parameters){
+  const [name,fallback]=FONT_TOKENS[kind];
+  const view=element?.ownerDocument?.defaultView;
+  const css=view&&element?view.getComputedStyle(element).getPropertyValue("--"+name).trim():"";
+  let parameter="";
+  try{parameter=typeof parameters?.get==="function"?parameters.get(name):"";}catch(error){console.error("[UI5 Header Panel] Theme font parameter",error);}
+  const valid=value=>typeof value==="string"&&/^(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em)$/.test(value.trim())&&parseFloat(value)>0;
+  return valid(css)?css:valid(parameter)?parameter.trim():fallback;
+}
+function themeFontPixels(kind,element,parameters){
+  const length=themeFont(kind,element,parameters), doc=element?.ownerDocument, view=doc?.defaultView;
+  const factor=length.endsWith("rem")?parseFloat(view?.getComputedStyle(doc.documentElement).fontSize)||16:length.endsWith("em")?parseFloat(view?.getComputedStyle(element).fontSize)||16:1;
+  return Math.max(1,Math.round(parseFloat(length)*factor));
+}
+function themeListener(callback){
+  const core=globalThis.sap?.ui?.getCore?.();
+  if(typeof core?.attachThemeChanged==="function"&&typeof core?.detachThemeChanged==="function"){
+    core.attachThemeChanged(callback);return ()=>core.detachThemeChanged(callback);
+  }
+  return ()=>{};
+}
+// SAC owns the widget frame. Use its geometry and computed radii, never
+// rewrite SAC elements or depend on SAC-specific class names.
+const CORNERS=["borderTopLeftRadius","borderTopRightRadius","borderBottomRightRadius","borderBottomLeftRadius"];
+function composedParent(node){return node.assignedSlot||node.parentElement||node.getRootNode?.().host||null;}
+function sameFrame(a,b){
+  if(!a||!b||a.width<=0||a.height<=0||b.width<=0||b.height<=0)return false;
+  return ["left","top","right","bottom"].every(k=>Math.abs(a[k]-b[k])<=12);
+}
+function frameCandidates(host){
+  const box=host.getBoundingClientRect?.(), result=[], seen=new Set(), candidates=[];
+  function add(node){if(node&&node.nodeType===1&&!seen.has(node)){seen.add(node);candidates.push(node);}}
+  let node=host;
+  for(let i=0;node&&i<16;i++,node=composedParent(node)){
+    if(node.nodeType!==1)continue;
+    add(node);
+    if(sameFrame(box,node.getBoundingClientRect?.()))result.push(node);
+    // Some hosts render the frame as an adjacent background layer.
+    const parent=node.parentElement;
+    if(parent&&sameFrame(box,node.getBoundingClientRect?.())){
+      for(const sibling of Array.from(parent.children).slice(0,40)){
+        if(sibling!==node&&sameFrame(box,sibling.getBoundingClientRect?.()))add(sibling);
+      }
+    }
+  }
+  return {ancestors:result,candidates};
+}
+function frameRadii(host){
+  const view=host.ownerDocument?.defaultView;
+  if(!view||typeof host.getBoundingClientRect!=="function")return {radii:CORNERS.map(()=>"0px"),nodes:[]};
+  const {ancestors,candidates}=frameCandidates(host), box=host.getBoundingClientRect();
+  const related=[...ancestors,...candidates.filter(n=>!ancestors.includes(n)&&sameFrame(box,n.getBoundingClientRect?.()))];
+  let selected=null;
+  for(const node of related){
+    const css=view.getComputedStyle(node), values=CORNERS.map(k=>css[k]||"0px");
+    if(values.some(value=>value.split(/\s+/).some(part=>parseFloat(part)>0))){selected=values;break;}
+  }
+  return {radii:selected||CORNERS.map(()=>"0px"),nodes:candidates};
+}
 const images=new Map(Object.entries(svgPatterns).map(([key,p])=>[key,'url("data:image/svg+xml,'+encodeURIComponent(p.svg)+'")']));
 class HeaderPanel extends HTMLElement{
   constructor(){
@@ -713,6 +773,7 @@ class HeaderPanel extends HTMLElement{
     style.textContent=":host{display:block;width:100%;height:100%;min-width:0} ::slotted(div){width:100%;height:100%;box-sizing:border-box}";
     shadow.append(style,document.createElement("slot"));
     this._mount=document.createElement("div");
+    Object.assign(this._mount.style,{overflow:"hidden",boxSizing:"border-box"});
     this._surface=document.createElement("div");
     this._pattern=document.createElement("div");
     this._controlMount=document.createElement("div");
@@ -726,10 +787,14 @@ class HeaderPanel extends HTMLElement{
   connectedCallback(){
     if(this._mount.parentNode!==this)this.appendChild(this._mount);
     const epoch=++this._epoch;
+    this._watchFrame();
     this._start(epoch).catch(error=>{console.error("[UI5 Header Panel] Initialization",error);if(epoch===this._epoch&&this.isConnected){this._root?.destroy();this._root=null;this._controlMount.textContent="Header Panel: "+error.message;}});
   }
   disconnectedCallback(){
     ++this._epoch;
+    this._frameObserver?.disconnect();this._resizeObserver?.disconnect();this._frameObserver=null;this._resizeObserver=null;
+    if(this._frameRequest!=null){this.ownerDocument?.defaultView?.cancelAnimationFrame(this._frameRequest);this._frameRequest=null;}
+    this._detachTheme?.();this._detachTheme=null;
     this._root?.destroy();this._root=null;this._box=null;this._title=null;this._subtitle=null;
     this._controlMount.replaceChildren();
   }
@@ -737,15 +802,45 @@ class HeaderPanel extends HTMLElement{
   onCustomWidgetBeforeUpdate(changed){this._merge(changed);}
   onCustomWidgetAfterUpdate(changed){this._merge(changed);this._apply();}
   onCustomWidgetResize(){this._applyStyles();}
+  _watchFrame(){
+    try{
+      const view=this.ownerDocument?.defaultView;
+      if(!view)return;
+      const schedule=()=>{
+        if(this._frameRequest!=null)return;
+        this._frameRequest=view.requestAnimationFrame(()=>{
+          this._frameRequest=null;
+          if(this.isConnected){this._watchFrame();this._applyFrame();}
+        });
+      };
+      this._frameObserver?.disconnect();
+      if(typeof view.MutationObserver==="function"){
+        this._frameObserver=new view.MutationObserver(schedule);
+        for(const node of frameRadii(this).nodes)this._frameObserver.observe(node,{attributes:true,attributeFilter:["style","class"],childList:true});
+      }
+      if(!this._resizeObserver&&typeof view.ResizeObserver==="function"){
+        this._resizeObserver=new view.ResizeObserver(schedule);this._resizeObserver.observe(this);
+      }
+      this._applyFrame();
+    }catch(error){console.error("[UI5 Header Panel] SAC frame observation",error);}
+  }
+  _applyFrame(){
+    const {radii}=frameRadii(this);
+    for(let i=0;i<CORNERS.length;i++)this._mount.style[CORNERS[i]]=radii[i];
+    // Clip only the owned surface, preserving the original SAC border itself.
+    this._surface.style.borderRadius="inherit";
+  }
   _merge(changed){for(const key of Object.keys(DEFAULTS))if(Object.hasOwn(changed,key))this._values[key]=normalize(key,changed[key]);}
   async _start(epoch){
-    const [FlexBox,VBox,Title,Text]=await load(["sap/m/FlexBox","sap/m/VBox","sap/m/Title","sap/m/Text"]);
+    const [FlexBox,VBox,Title,Text,Parameters]=await load(["sap/m/FlexBox","sap/m/VBox","sap/m/Title","sap/m/Text","sap/ui/core/theming/Parameters"]);
     if(epoch!==this._epoch||!this.isConnected)return;
     this._controlMount.replaceChildren();
-    this._title=new Title({width:"100%",level:"H2",titleStyle:"H1"});
+    this._parameters=Parameters;
+    this._detachTheme=themeListener(()=>this._applyStyles());
+    this._title=new Title({width:"100%",level:"H2",titleStyle:"H3"});
     if(typeof this._title.setWrapping==="function")this._title.setWrapping(true);
     this._subtitle=new Text({width:"100%",wrapping:true});
-    this._box=new VBox({width:"100%",items:[this._title,this._subtitle]});
+    this._box=new VBox({width:"100%",items:this._values.subtitlePosition==="above"?[this._subtitle,this._title]:[this._title,this._subtitle]});
     this._root=new FlexBox({width:"100%",height:"100%",direction:"Column",alignItems:"Stretch",items:[this._box]});
     for(const c of [this._root,this._box,this._title,this._subtitle])c.addEventDelegate({onAfterRendering:()=>this._applyStyles()});
     this._apply();this._root.placeAt(this._controlMount);
@@ -758,6 +853,10 @@ class HeaderPanel extends HTMLElement{
         this._title.setText(v.title);this._title.setTextAlign(v.horizontalAlign);
         this._subtitle.setText(v.subtitle);this._subtitle.setTextAlign(v.horizontalAlign);
         this._subtitle.setVisible(Boolean(v.subtitle.trim()));
+        const target=v.subtitlePosition==="above"?0:1;
+        if(this._box.indexOfItem(this._subtitle)!==target){
+          this._box.removeItem(this._subtitle);this._box.insertItem(this._subtitle,target);
+        }
       }
       this._applyStyles();
     }catch(error){console.error("[UI5 Header Panel] Apply",error);}
@@ -771,9 +870,9 @@ class HeaderPanel extends HTMLElement{
       const themeBg="var(--sapGroup_ContentBackground, var(--sapBackgroundColor, transparent))";
       const start=v.useBackgroundColor?v.backgroundColor:themeBg;
       const end=v.useGradientEndColor?v.gradientEndColor:"var(--sapHighlightColor, #0070F2)";
-      s.backgroundColor=v.backgroundType==="theme"?themeBg:start;
+      s.backgroundColor=v.backgroundType==="theme"||(!v.useBackgroundColor&&v.backgroundType==="solid")?"transparent":start;
       s.backgroundImage=v.backgroundType==="gradient"?"linear-gradient("+v.gradientAngle+"deg, "+start+", "+end+")":"none";
-      s.borderRadius=v.borderRadius+"px";
+      this._applyFrame();
       const pattern=Object.hasOwn(svgPatterns,v.backgroundPattern)?svgPatterns[v.backgroundPattern]:null;
       p.display=pattern?"block":"none";p.opacity=String(v.patternOpacity/100);
       p.backgroundImage=pattern?images.get(v.backgroundPattern):"none";
@@ -782,8 +881,8 @@ class HeaderPanel extends HTMLElement{
       const root=this._root?.getDomRef(),box=this._box?.getDomRef(),title=this._title?.getDomRef(),subtitle=this._subtitle?.getDomRef();
       if(root){root.style.minWidth="0";root.style.overflow="auto";}
       if(box){box.style.minWidth="0";box.style.flexShrink="0";}
-      if(title){title.style.color=v.useTextColor?v.textColor:"";title.style.fontSize=v.titleSize?v.titleSize+"px":"";title.style.lineHeight=v.titleSize?"1.2":"";title.style.overflowWrap="anywhere";}
-      if(subtitle){subtitle.style.color=v.useTextColor?v.textColor:"";subtitle.style.fontSize=v.subtitleSize?v.subtitleSize+"px":"";subtitle.style.lineHeight=v.subtitleSize?"1.3":"";subtitle.style.marginTop=v.title.trim()&&v.subtitle.trim()?v.textGap+"px":"0";subtitle.style.overflowWrap="anywhere";}
+      if(title){title.style.color=v.useTextColor?v.textColor:"";title.style.fontSize=v.titleSize?v.titleSize+"px":themeFont("title",title,this._parameters);title.style.lineHeight="1.4";title.style.marginTop=v.subtitlePosition==="above"&&v.title.trim()&&v.subtitle.trim()?v.textGap+"px":"0";title.style.overflowWrap="anywhere";}
+      if(subtitle){subtitle.style.color=v.useTextColor?v.textColor:"";subtitle.style.fontSize=v.subtitleSize?v.subtitleSize+"px":themeFont("subtitle",subtitle,this._parameters);subtitle.style.lineHeight="1.4";subtitle.style.marginTop=v.subtitlePosition==="below"&&v.title.trim()&&v.subtitle.trim()?v.textGap+"px":"0";subtitle.style.overflowWrap="anywhere";}
     }catch(error){console.error("[UI5 Header Panel] Styling",error);}
   }
 }

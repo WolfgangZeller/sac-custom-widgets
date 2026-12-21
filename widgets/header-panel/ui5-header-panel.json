@@ -51,6 +51,10 @@
       "type": "integer",
       "default": 4
     },
+    "subtitlePosition": {
+      "type": "string",
+      "default": "below"
+    },
     "titleSize": {
       "type": "integer",
       "default": 0
@@ -98,10 +102,6 @@
     "patternOpacity": {
       "type": "integer",
       "default": 100
-    },
-    "borderRadius": {
-      "type": "integer",
-      "default": 0
     },
     "paddingLeft": {
       "type": "integer",

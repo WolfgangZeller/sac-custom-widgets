@@ -7,6 +7,28 @@ if(customElements.get(TAG))return;
  * Stand: 26.12.0. In styling-panel.js innerhalb der Widget-IIFE einbetten.
  * Konfiguration und Anschluss an SAC: 04-PANEL_TEMPLATE.md.
  */
+const FONT_TOKENS={title:["sapFontHeader3Size","1.5rem"],subtitle:["sapFontSize","0.875rem"]};
+function themeFont(kind,element,parameters){
+  const [name,fallback]=FONT_TOKENS[kind];
+  const view=element?.ownerDocument?.defaultView;
+  const css=view&&element?view.getComputedStyle(element).getPropertyValue("--"+name).trim():"";
+  let parameter="";
+  try{parameter=typeof parameters?.get==="function"?parameters.get(name):"";}catch(error){console.error("[UI5 Header Panel] Theme font parameter",error);}
+  const valid=value=>typeof value==="string"&&/^(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em)$/.test(value.trim())&&parseFloat(value)>0;
+  return valid(css)?css:valid(parameter)?parameter.trim():fallback;
+}
+function themeFontPixels(kind,element,parameters){
+  const length=themeFont(kind,element,parameters), doc=element?.ownerDocument, view=doc?.defaultView;
+  const factor=length.endsWith("rem")?parseFloat(view?.getComputedStyle(doc.documentElement).fontSize)||16:length.endsWith("em")?parseFloat(view?.getComputedStyle(element).fontSize)||16:1;
+  return Math.max(1,Math.round(parseFloat(length)*factor));
+}
+function themeListener(callback){
+  const core=globalThis.sap?.ui?.getCore?.();
+  if(typeof core?.attachThemeChanged==="function"&&typeof core?.detachThemeChanged==="function"){
+    core.attachThemeChanged(callback);return ()=>core.detachThemeChanged(callback);
+  }
+  return ()=>{};
+}
 const PanelTemplate = (() => {
     "use strict";
     const modules = [
@@ -55,7 +77,7 @@ const PanelTemplate = (() => {
         }
         return "#" + channels.map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
     }
-    function build({ui, defaults, initial, layout = [], sections = ["text", "background", "spacing"], onChange, onError}) {
+    function build({ui, defaults, initial, layout = [], sections = ["text", "background", "spacing"], onChange, onError, getThemeFont}) {
         const [VBox,HBox,Panel,Label,CheckBox,Input,Select,Item,Button,FlexItemData,ColorPickerPopover] = ui;
         const values = {...defaults};
         for (const key of Object.keys(defaults)) if (Object.prototype.hasOwnProperty.call(initial, key)) values[key] = normalize(key, initial[key], defaults, layout);
@@ -108,19 +130,21 @@ const PanelTemplate = (() => {
             syncers.push(()=>control.setSelectedKey(values[key]));
             return field(text,control);
         }
-        function numberInput(key, max=100, unit="px") {
-            const control = editors[key] = new Input({type:"Number",width:"100%",value:String(values[key]),description:unit,fieldWidth:"75%",change:e=>guard(()=>{
+        function numberInput(key, max=100, unit="px", font=null) {
+            const displayed=()=>String(font&&values[key]===0?getThemeFont(font):values[key]);
+            const control = editors[key] = new Input({type:"Number",width:"100%",value:displayed(),description:unit,fieldWidth:"75%",change:e=>guard(()=>{
                 const raw=String(e.getParameter("value")).trim(), n=Number(raw);
-                if (!raw || !Number.isInteger(n) || n<0 || n>max) {
-                    control.setValueState("Error");control.setValueStateText("Ganze Zahl zwischen 0 und "+max+" eingeben.");
+                if(font&&!raw){change({[key]:0});return;}
+                if (!raw || !Number.isInteger(n) || n<(font?1:0) || n>max) {
+                    control.setValueState("Error");control.setValueStateText("Ganze Zahl zwischen "+(font?1:0)+" und "+max+" eingeben.");
                     return;
                 }
                 change({[key]:n});
             })});
-            syncers.push(()=>{control.setValue(String(values[key]));control.setValueState("None");});
+            syncers.push(()=>{control.setValue(displayed());control.setValueState("None");});
             return control;
         }
-        function numberField(key,text,max,unit) { return field(text,numberInput(key,max,unit)); }
+        function numberField(key,text,max,unit,font) { return field(text,numberInput(key,max,unit,font)); }
         function colorField(flag,key,text) {
             const input = editors[key] = new Input({width:"100%",placeholder:"Theme-Standard",showValueHelp:true,
                 layoutData:new FlexItemData({growFactor:1,shrinkFactor:1,baseSize:"0%",minWidth:"0px"}),
@@ -157,7 +181,7 @@ const PanelTemplate = (() => {
             let control;
             if(item.type==="boolean")control=checkbox(item.key,item.label);
             else if(item.type==="select")control=select(item.key,item.label,item.items);
-            else if(item.type==="number")control=numberField(item.key,item.label,item.max,item.unit);
+            else if(item.type==="number")control=numberField(item.key,item.label,item.max,item.unit,item.themeFont);
             else throw new Error("Unknown descriptor: "+item.type);
             if(item.when||item.unless)conditional(control,()=>item.when?values[item.when[0]]===item.when[1]:values[item.unless[0]]!==item.unless[1]);
             return control;
@@ -195,8 +219,8 @@ const PanelTemplate = (() => {
     return {modules,standardDefaults,normalize,build};
 })();
 
-const DEFAULTS={"horizontalAlign":"Begin","verticalAlign":"Center","textGap":4,"titleSize":0,"subtitleSize":0,"useTextColor":false,"textColor":"#1D2D3E","backgroundType":"theme","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useGradientEndColor":false,"gradientEndColor":"#003E85","gradientAngle":135,"backgroundPattern":"none","patternOpacity":100,"borderRadius":0,"paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
-const LAYOUT=[{"key":"horizontalAlign","type":"select","label":"Horizontale Ausrichtung","items":[["Begin","Links"],["Center","Mitte"],["End","Rechts"]]},{"key":"verticalAlign","type":"select","label":"Vertikale Ausrichtung","items":[["Start","Oben"],["Center","Mitte"],["End","Unten"]]},{"key":"textGap","type":"number","label":"Textabstand"},{"key":"titleSize","type":"number","label":"Titelgröße (0 = Theme)","max":100,"section":"text"},{"key":"subtitleSize","type":"number","label":"Untertitelgröße (0 = Theme)","max":100,"section":"text"},{"key":"backgroundType","type":"select","label":"Hintergrundtyp","items":[["theme","Theme-Standard"],["solid","Einfarbig"],["gradient","Farbverlauf"]],"section":"background"},{"key":"gradientAngle","type":"number","label":"Verlaufswinkel","max":360,"unit":"°","section":"background","when":["backgroundType","gradient"]},{"key":"backgroundPattern","type":"select","label":"Hintergrundmuster","items":[["none","Kein Muster"],["auroraRibbons","Aurora Ribbons"],["orbitalPaths","Orbital Paths"],["constellation","Constellation"],["isometricCubes","Isometric Cubes"],["herringbone","Herringbone"],["leafVeins","Leaf Veins"],["digitalMosaic","Digital Mosaic"],["flowField","Flow Field"],["radarGrid","Radar Grid"],["mountainLayers","Mountain Layers"]],"section":"background"},{"key":"patternOpacity","type":"number","label":"Musterdeckkraft","max":100,"unit":"%","section":"background","unless":["backgroundPattern","none"]},{"key":"borderRadius","type":"number","label":"Eckenradius","max":100,"section":"spacing"}];
+const DEFAULTS={"horizontalAlign":"Begin","verticalAlign":"Center","textGap":4,"subtitlePosition":"below","titleSize":0,"subtitleSize":0,"useTextColor":false,"textColor":"#1D2D3E","backgroundType":"theme","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useGradientEndColor":false,"gradientEndColor":"#003E85","gradientAngle":135,"backgroundPattern":"none","patternOpacity":100,"paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+const LAYOUT=[{"key":"horizontalAlign","type":"select","label":"Horizontale Ausrichtung","items":[["Begin","Links"],["Center","Mitte"],["End","Rechts"]]},{"key":"verticalAlign","type":"select","label":"Vertikale Ausrichtung","items":[["Start","Oben"],["Center","Mitte"],["End","Unten"]]},{"key":"textGap","type":"number","label":"Textabstand"},{"key":"subtitlePosition","type":"select","label":"Position Untertitel","items":[["above","Über dem Titel"],["below","Unter dem Titel"]]},{"key":"titleSize","type":"number","label":"Titelgröße","max":100,"section":"text","themeFont":"title"},{"key":"subtitleSize","type":"number","label":"Untertitelgröße","max":100,"section":"text","themeFont":"subtitle"},{"key":"backgroundType","type":"select","label":"Hintergrundtyp","items":[["theme","Theme-Standard"],["solid","Einfarbig"],["gradient","Farbverlauf"]],"section":"background"},{"key":"gradientAngle","type":"number","label":"Verlaufswinkel","max":360,"unit":"°","section":"background","when":["backgroundType","gradient"]},{"key":"backgroundPattern","type":"select","label":"Hintergrundmuster","items":[["none","Kein Muster"],["auroraRibbons","Aurora Ribbons"],["orbitalPaths","Orbital Paths"],["constellation","Constellation"],["isometricCubes","Isometric Cubes"],["herringbone","Herringbone"],["leafVeins","Leaf Veins"],["digitalMosaic","Digital Mosaic"],["flowField","Flow Field"],["radarGrid","Radar Grid"],["mountainLayers","Mountain Layers"]],"section":"background"},{"key":"patternOpacity","type":"number","label":"Musterdeckkraft","max":100,"unit":"%","section":"background","unless":["backgroundPattern","none"]}];
 function load(names) {
   return new Promise((resolve,reject)=>{
     const start=Date.now();
@@ -219,15 +243,18 @@ class Styling extends HTMLElement{
     const epoch=++this._epoch;
     this._start(epoch).catch(error=>{console.error("[UI5 Header Panel Styling]",error);if(epoch===this._epoch&&this.isConnected){this._panel?.close();this._panel?.root.destroy();this._panel=null;this._mount.textContent=error.message;}});
   }
-  disconnectedCallback(){++this._epoch;this._panel?.close();this._panel?.root.destroy();this._panel=null;this._mount.replaceChildren();}
+  disconnectedCallback(){++this._epoch;this._detachTheme?.();this._detachTheme=null;this._panel?.close();this._panel?.root.destroy();this._panel=null;this._mount.replaceChildren();}
   async _start(epoch){
-    const ui=await load(PanelTemplate.modules);
+    const modules=await load([...PanelTemplate.modules,"sap/ui/core/theming/Parameters"]);
+    const ui=modules.slice(0,-1), parameters=modules.at(-1);
     if(epoch!==this._epoch||!this.isConnected)return;
     this._mount.replaceChildren();
-    this._panel=PanelTemplate.build({ui,defaults:DEFAULTS,initial:this._values,layout:LAYOUT,onChange:patch=>{
+    this._panel=PanelTemplate.build({ui,defaults:DEFAULTS,initial:this._values,layout:LAYOUT,getThemeFont:kind=>themeFontPixels(kind,this._mount,parameters),onChange:patch=>{
       Object.assign(this._values,patch);
       this.dispatchEvent(new CustomEvent("propertiesChanged",{detail:{properties:patch}}));
     },onError:error=>console.error("[UI5 Header Panel Styling]",error)});
+    this._detachTheme=themeListener(()=>this._panel?.update({}));
+    this._panel.root.addEventDelegate({onAfterRendering:()=>this._panel?.update({})});
     this._panel.root.placeAt(this._mount);
   }
 }
