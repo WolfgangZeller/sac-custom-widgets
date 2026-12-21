@@ -1,0 +1,118 @@
+{
+  "id": "wzeller.ui5.hero.banner",
+  "version": "26.12.0",
+  "name": "UI5 Hero Banner",
+  "description": "UI5 Web Components HeroBanner with configurable gradient, SVG background patterns and text.",
+  "vendor": "Wolfgang Zeller",
+  "license": "ISC",
+  "icon": "https://tablericons.com/icons/outline/layout-navbar.svg",
+  "newInstancePrefix": "HeroBanner",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "wzeller-ui5-hero-banner",
+      "url": "/ui5-hero-banner.js",
+      "integrity": "sha256-3JBu8YD4vPNFX7t4YeptM2T7bo2f6S9uHyzR/mGGdvs=",
+      "ignoreIntegrity": false
+    },
+    {
+      "kind": "builder",
+      "tag": "wzeller-ui5-hero-banner-builder",
+      "url": "/builder-panel.js",
+      "integrity": "sha256-TaNky0jyUcJAMNaj3rmp289osx1kitW+LHqFipRxJkY=",
+      "ignoreIntegrity": false
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-ui5-hero-banner-styling",
+      "url": "/styling-panel.js",
+      "integrity": "sha256-heXLOX4f8Y5nkIS0VFKtQMhFLPzQzVpTZkrb4Tf7gRQ=",
+      "ignoreIntegrity": false
+    }
+  ],
+  "properties": {
+    "header": {
+      "type": "string",
+      "default": "Welcome"
+    },
+    "overline": {
+      "type": "string",
+      "default": "Overview"
+    },
+    "backgroundType": {
+      "type": "string",
+      "default": "sapGradient"
+    },
+    "backgroundColor": {
+      "type": "string",
+      "default": "#0070F2"
+    },
+    "gradientEndColor": {
+      "type": "string",
+      "default": "#003E85"
+    },
+    "gradientAngle": {
+      "type": "integer",
+      "default": 135
+    },
+    "textColor": {
+      "type": "string",
+      "default": "#FFFFFF"
+    },
+    "width": {
+      "type": "integer",
+      "default": 800
+    },
+    "height": {
+      "type": "integer",
+      "default": 130
+    },
+    "useDefaultStyling": {
+      "type": "boolean",
+      "default": true
+    },
+    "backgroundPattern": {
+      "type": "string",
+      "default": "none"
+    },
+    "borderRadius": {
+      "type": "integer",
+      "default": 12
+    }
+  },
+  "methods": {
+    "getHeaderText": {
+      "description": "Returns the header text.",
+      "returnType": "string",
+      "body": "return this.header;"
+    },
+    "setHeaderText": {
+      "description": "Sets the header text.",
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "New text."
+        }
+      ],
+      "body": "this.header = text;"
+    },
+    "getOverlineText": {
+      "description": "Returns the overline text.",
+      "returnType": "string",
+      "body": "return this.overline;"
+    },
+    "setOverlineText": {
+      "description": "Sets the overline text.",
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "New text."
+        }
+      ],
+      "body": "this.overline = text;"
+    }
+  },
+  "events": {}
+}
