@@ -2,7 +2,7 @@
 "use strict";
 const TAG="wzeller-ui5-header-panel-builder";
 if(customElements.get(TAG))return;
-const DEFAULTS={title:"Header",subtitle:""};
+const DEFAULTS={title:"Header",subtitle:"",subtitleAboveTitle:false};
 function load(names) {
   return new Promise((resolve,reject)=>{
     const start=Date.now();
@@ -27,7 +27,7 @@ class Builder extends HTMLElement{
   }
   disconnectedCallback(){++this._epoch;this._root?.destroy();this._root=null;this._fields={};this._mount.replaceChildren();}
   async _start(epoch){
-    const [VBox,Label,Input]=await load(["sap/m/VBox","sap/m/Label","sap/m/Input"]);
+    const [VBox,Label,Input,CheckBox]=await load(["sap/m/VBox","sap/m/Label","sap/m/Input","sap/m/CheckBox"]);
     if(epoch!==this._epoch||!this.isConnected)return;
     this._mount.replaceChildren();this._root=new VBox({width:"auto"}).addStyleClass("sapUiSmallMargin");
     for(const [key,label] of [["title","Titel"],["subtitle","Untertitel"]]){
@@ -38,9 +38,24 @@ class Builder extends HTMLElement{
       this._fields[key]=input;
       this._root.addItem(new Label({text:label,labelFor:input}).addStyleClass("sapUiTinyMarginTop"));this._root.addItem(input);
     }
+    const checkbox=new CheckBox({text:"Untertitel über dem Titel anzeigen",width:"100%",selected:this._values.subtitleAboveTitle,select:e=>{
+      this._values.subtitleAboveTitle=e.getParameter("selected")===true;
+      this.dispatchEvent(new CustomEvent("propertiesChanged",{detail:{properties:{subtitleAboveTitle:this._values.subtitleAboveTitle}}}));
+    }});
+    checkbox.addStyleClass("sapUiTinyMarginTop");
+    this._fields.subtitleAboveTitle=checkbox;
+    this._root.addItem(checkbox);
     this._root.placeAt(this._mount);
   }
 }
-for(const key of Object.keys(DEFAULTS))Object.defineProperty(Builder.prototype,key,{get(){return this._values[key];},set(value){this._values[key]=typeof value==="string"?value:DEFAULTS[key];this._fields[key]?.setValue(this._values[key]);}});
+for(const key of Object.keys(DEFAULTS))Object.defineProperty(Builder.prototype,key,{get(){return this._values[key];},set(value){
+  if(key==="subtitleAboveTitle"){
+    this._values[key]=value===true||value==="true";
+    this._fields[key]?.setSelected(this._values[key]);
+  }else{
+    this._values[key]=typeof value==="string"?value:DEFAULTS[key];
+    this._fields[key]?.setValue(this._values[key]);
+  }
+}});
 customElements.define(TAG,Builder);
 })();

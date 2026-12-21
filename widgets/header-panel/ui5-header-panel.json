@@ -49,11 +49,11 @@
     },
     "textGap": {
       "type": "integer",
-      "default": 4
+      "default": 0
     },
-    "subtitlePosition": {
-      "type": "string",
-      "default": "below"
+    "subtitleAboveTitle": {
+      "type": "boolean",
+      "default": false
     },
     "titleSize": {
       "type": "integer",

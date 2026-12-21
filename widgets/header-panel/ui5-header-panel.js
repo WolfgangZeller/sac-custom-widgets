@@ -2,8 +2,8 @@
 "use strict";
 const TAG="wzeller-ui5-header-panel";
 if(customElements.get(TAG))return;
-const DEFAULTS={"title":"Header","subtitle":"","horizontalAlign":"Begin","verticalAlign":"Center","textGap":4,"subtitlePosition":"below","titleSize":0,"subtitleSize":0,"useTextColor":false,"textColor":"#1D2D3E","backgroundType":"theme","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useGradientEndColor":false,"gradientEndColor":"#003E85","gradientAngle":135,"backgroundPattern":"none","patternOpacity":100,"paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
-const DESCRIPTORS=[{"key":"horizontalAlign","type":"select","label":"Horizontale Ausrichtung","items":[["Begin","Links"],["Center","Mitte"],["End","Rechts"]]},{"key":"verticalAlign","type":"select","label":"Vertikale Ausrichtung","items":[["Start","Oben"],["Center","Mitte"],["End","Unten"]]},{"key":"textGap","type":"number","label":"Textabstand"},{"key":"subtitlePosition","type":"select","label":"Position Untertitel","items":[["above","Über dem Titel"],["below","Unter dem Titel"]]},{"key":"titleSize","type":"number","label":"Titelgröße","max":100,"section":"text","themeFont":"title"},{"key":"subtitleSize","type":"number","label":"Untertitelgröße","max":100,"section":"text","themeFont":"subtitle"},{"key":"backgroundType","type":"select","label":"Hintergrundtyp","items":[["theme","Theme-Standard"],["solid","Einfarbig"],["gradient","Farbverlauf"]],"section":"background"},{"key":"gradientAngle","type":"number","label":"Verlaufswinkel","max":360,"unit":"°","section":"background","when":["backgroundType","gradient"]},{"key":"backgroundPattern","type":"select","label":"Hintergrundmuster","items":[["none","Kein Muster"],["auroraRibbons","Aurora Ribbons"],["orbitalPaths","Orbital Paths"],["constellation","Constellation"],["isometricCubes","Isometric Cubes"],["herringbone","Herringbone"],["leafVeins","Leaf Veins"],["digitalMosaic","Digital Mosaic"],["flowField","Flow Field"],["radarGrid","Radar Grid"],["mountainLayers","Mountain Layers"]],"section":"background"},{"key":"patternOpacity","type":"number","label":"Musterdeckkraft","max":100,"unit":"%","section":"background","unless":["backgroundPattern","none"]}];
+const DEFAULTS={"title":"Header","subtitle":"","horizontalAlign":"Begin","verticalAlign":"Center","textGap":0,"subtitleAboveTitle":false,"titleSize":0,"subtitleSize":0,"useTextColor":false,"textColor":"#1D2D3E","backgroundType":"theme","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useGradientEndColor":false,"gradientEndColor":"#003E85","gradientAngle":135,"backgroundPattern":"none","patternOpacity":100,"paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+const DESCRIPTORS=[{"key":"horizontalAlign","type":"select","label":"Horizontale Ausrichtung","items":[["Begin","Links"],["Center","Mitte"],["End","Rechts"]]},{"key":"verticalAlign","type":"select","label":"Vertikale Ausrichtung","items":[["Start","Oben"],["Center","Mitte"],["End","Unten"]]},{"key":"textGap","type":"number","label":"Textabstand"},{"key":"titleSize","type":"number","label":"Titelgröße","max":100,"section":"text","themeFont":"title"},{"key":"subtitleSize","type":"number","label":"Untertitelgröße","max":100,"section":"text","themeFont":"subtitle"},{"key":"backgroundType","type":"select","label":"Hintergrundtyp","items":[["theme","Theme-Standard"],["solid","Einfarbig"],["gradient","Farbverlauf"]],"section":"background"},{"key":"gradientAngle","type":"number","label":"Verlaufswinkel","max":360,"unit":"°","section":"background","when":["backgroundType","gradient"]},{"key":"backgroundPattern","type":"select","label":"Hintergrundmuster","items":[["none","Kein Muster"],["auroraRibbons","Aurora Ribbons"],["orbitalPaths","Orbital Paths"],["constellation","Constellation"],["isometricCubes","Isometric Cubes"],["herringbone","Herringbone"],["leafVeins","Leaf Veins"],["digitalMosaic","Digital Mosaic"],["flowField","Flow Field"],["radarGrid","Radar Grid"],["mountainLayers","Mountain Layers"]],"section":"background"},{"key":"patternOpacity","type":"number","label":"Musterdeckkraft","max":100,"unit":"%","section":"background","unless":["backgroundPattern","none"]}];
 function normalize(key,value){
   const fallback=DEFAULTS[key], d=DESCRIPTORS.find(x=>x.key===key);
   if(d?.type==="select")return d.items.some(([id])=>id===value)?value:fallback;
@@ -763,7 +763,38 @@ function frameRadii(host){
   }
   return {radii:selected||CORNERS.map(()=>"0px"),nodes:candidates};
 }
-const images=new Map(Object.entries(svgPatterns).map(([key,p])=>[key,'url("data:image/svg+xml,'+encodeURIComponent(p.svg)+'")']));
+// Render the approved 1200 x 120 preview using the original SVG motifs.
+const STRETCHED_PATTERNS=new Set(["auroraRibbons","leafVeins","flowField","mountainLayers"]);
+const LAYERED_PATTERNS=new Set(["orbitalPaths","constellation","digitalMosaic","radarGrid"]);
+const PATTERN_FADE="linear-gradient(to right, transparent 16%, rgba(0,0,0,.18) 35%, rgba(0,0,0,.6) 55%, rgba(0,0,0,.86) 82%, #000 100%)";
+const svgImage=svg=>'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+const images=new Map(Object.entries(svgPatterns).map(([key,p])=>{
+  let svg=p.svg;
+  if(STRETCHED_PATTERNS.has(key)){
+    svg=svg.replace('preserveAspectRatio="xMidYMid meet"','preserveAspectRatio="none"');
+    // Crop the originally empty left part; preserve the leaf motif itself.
+    if(key==="leafVeins")svg=svg.replace('viewBox="0 0 620 176"','viewBox="260 0 360 176"');
+    // One common fade; remove the previous, delayed internal Flow Field mask.
+    if(key==="flowField")svg=svg.replace(/ mask="url\(#flow-field-mask\)"/g,"");
+  }
+  return [key,svgImage(svg)];
+}));
+function patternLayers(key,width,height){
+  if(!images.has(key))return [];
+  const image=images.get(key);
+  if(STRETCHED_PATTERNS.has(key))return [{image,size:"86% 100%",position:"right center",repeat:"no-repeat",opacity:1}];
+  if(LAYERED_PATTERNS.has(key)){
+    // Preserve the motif's aspect ratio. Scale both placements on unusually wide headers.
+    const factor=width>0&&height>0?Math.max(1,width/(10*height)):1;
+    const size=n=>"auto "+Math.round(n*factor)+"%";
+    return [
+      {image,size:size(key==="radarGrid"?132:138),position:"31% center",repeat:"no-repeat",opacity:.65},
+      {image,size:size(key==="radarGrid"?180:key==="orbitalPaths"?165:145),position:"right center",repeat:"no-repeat",opacity:1}
+    ];
+  }
+  const pattern=svgPatterns[key];
+  return [{image,size:pattern.size,position:"right center",repeat:"repeat",opacity:1}];
+}
 class HeaderPanel extends HTMLElement{
   constructor(){
     super();
@@ -780,6 +811,12 @@ class HeaderPanel extends HTMLElement{
     Object.assign(this._surface.style,{position:"relative",width:"100%",height:"100%",minWidth:"0",boxSizing:"border-box",overflow:"hidden"});
     Object.assign(this._pattern.style,{position:"absolute",inset:"0",pointerEvents:"none",borderRadius:"inherit"});
     this._pattern.setAttribute("aria-hidden","true");
+    this._pattern.style.maskImage=PATTERN_FADE;
+    this._patternLayers=[document.createElement("div"),document.createElement("div")];
+    for(const layer of this._patternLayers){
+      Object.assign(layer.style,{position:"absolute",inset:"0",pointerEvents:"none"});
+      this._pattern.appendChild(layer);
+    }
     Object.assign(this._controlMount.style,{position:"relative",width:"100%",height:"100%",minWidth:"0",zIndex:"1",overflow:"auto"});
     this._surface.append(this._pattern,this._controlMount);
     this._mount.appendChild(this._surface);
@@ -840,7 +877,7 @@ class HeaderPanel extends HTMLElement{
     this._title=new Title({width:"100%",level:"H2",titleStyle:"H3"});
     if(typeof this._title.setWrapping==="function")this._title.setWrapping(true);
     this._subtitle=new Text({width:"100%",wrapping:true});
-    this._box=new VBox({width:"100%",items:this._values.subtitlePosition==="above"?[this._subtitle,this._title]:[this._title,this._subtitle]});
+    this._box=new VBox({width:"100%",items:this._values.subtitleAboveTitle?[this._subtitle,this._title]:[this._title,this._subtitle]});
     this._root=new FlexBox({width:"100%",height:"100%",direction:"Column",alignItems:"Stretch",items:[this._box]});
     for(const c of [this._root,this._box,this._title,this._subtitle])c.addEventDelegate({onAfterRendering:()=>this._applyStyles()});
     this._apply();this._root.placeAt(this._controlMount);
@@ -851,9 +888,10 @@ class HeaderPanel extends HTMLElement{
       if(this._root){
         this._root.setJustifyContent(v.verticalAlign);
         this._title.setText(v.title);this._title.setTextAlign(v.horizontalAlign);
+        this._title.setVisible(Boolean(v.title.trim()));
         this._subtitle.setText(v.subtitle);this._subtitle.setTextAlign(v.horizontalAlign);
         this._subtitle.setVisible(Boolean(v.subtitle.trim()));
-        const target=v.subtitlePosition==="above"?0:1;
+        const target=v.subtitleAboveTitle?0:1;
         if(this._box.indexOfItem(this._subtitle)!==target){
           this._box.removeItem(this._subtitle);this._box.insertItem(this._subtitle,target);
         }
@@ -873,16 +911,22 @@ class HeaderPanel extends HTMLElement{
       s.backgroundColor=v.backgroundType==="theme"||(!v.useBackgroundColor&&v.backgroundType==="solid")?"transparent":start;
       s.backgroundImage=v.backgroundType==="gradient"?"linear-gradient("+v.gradientAngle+"deg, "+start+", "+end+")":"none";
       this._applyFrame();
-      const pattern=Object.hasOwn(svgPatterns,v.backgroundPattern)?svgPatterns[v.backgroundPattern]:null;
-      p.display=pattern?"block":"none";p.opacity=String(v.patternOpacity/100);
-      p.backgroundImage=pattern?images.get(v.backgroundPattern):"none";
-      p.backgroundRepeat=pattern?.repeat||"no-repeat";p.backgroundSize=pattern?.size||"contain";p.backgroundPosition="right center";
-      p.maskImage=pattern?.fade?"linear-gradient(to right, transparent 43%, rgba(0,0,0,.8) 62%, black 81%)":"none";
+      const layers=patternLayers(v.backgroundPattern,this._surface.clientWidth,this._surface.clientHeight);
+      p.display=layers.length?"block":"none";p.opacity=String(v.patternOpacity/100);
+      this._patternLayers.forEach((element,i)=>{
+        const layer=layers[i],style=element.style;
+        style.display=layer?"block":"none";
+        style.backgroundImage=layer?.image||"none";
+        style.backgroundRepeat=layer?.repeat||"no-repeat";
+        style.backgroundSize=layer?.size||"contain";
+        style.backgroundPosition=layer?.position||"right center";
+        style.opacity=String(layer?.opacity??1);
+      });
       const root=this._root?.getDomRef(),box=this._box?.getDomRef(),title=this._title?.getDomRef(),subtitle=this._subtitle?.getDomRef();
       if(root){root.style.minWidth="0";root.style.overflow="auto";}
-      if(box){box.style.minWidth="0";box.style.flexShrink="0";}
-      if(title){title.style.color=v.useTextColor?v.textColor:"";title.style.fontSize=v.titleSize?v.titleSize+"px":themeFont("title",title,this._parameters);title.style.lineHeight="1.4";title.style.marginTop=v.subtitlePosition==="above"&&v.title.trim()&&v.subtitle.trim()?v.textGap+"px":"0";title.style.overflowWrap="anywhere";}
-      if(subtitle){subtitle.style.color=v.useTextColor?v.textColor:"";subtitle.style.fontSize=v.subtitleSize?v.subtitleSize+"px":themeFont("subtitle",subtitle,this._parameters);subtitle.style.lineHeight="1.4";subtitle.style.marginTop=v.subtitlePosition==="below"&&v.title.trim()&&v.subtitle.trim()?v.textGap+"px":"0";subtitle.style.overflowWrap="anywhere";}
+      if(box){box.style.minWidth="0";box.style.flexShrink="0";box.style.rowGap=v.title.trim()&&v.subtitle.trim()?v.textGap+"px":"0";}
+      if(title&&v.title.trim()){title.style.color=v.useTextColor?v.textColor:"";title.style.fontSize=v.titleSize?v.titleSize+"px":themeFont("title",title,this._parameters);title.style.display="block";title.style.lineHeight="1.15";title.style.marginTop="0";title.style.overflowWrap="anywhere";if(typeof this._title.setWrapping!=="function")title.style.whiteSpace="pre-line";}
+      if(subtitle&&v.subtitle.trim()){subtitle.style.color=v.useTextColor?v.textColor:"";subtitle.style.fontSize=v.subtitleSize?v.subtitleSize+"px":themeFont("subtitle",subtitle,this._parameters);subtitle.style.display="block";subtitle.style.lineHeight="1.15";subtitle.style.marginTop="0";subtitle.style.overflowWrap="anywhere";}
     }catch(error){console.error("[UI5 Header Panel] Styling",error);}
   }
 }
