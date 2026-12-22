@@ -1,8 +1,8 @@
 {
   "id": "wzeller.ui5.datepicker",
-  "version": "26.12.0",
+  "version": "0.1.0",
   "name": "UI5 Datepicker",
-  "description": "SAPUI5 Datepicker zur Auswahl eines einzelnen Datums oder eines Datumsbereichs mit optionalen Datumsgrenzen und individuellen Farben.",
+  "description": "SAPUI5 DatePicker oder DateRangeSelection für Tage, Monate oder Jahre mit optionalen Datumsgrenzen.",
   "newInstancePrefix": "Datepicker",
   "vendor": "Wolfgang Zeller",
   "eula": "",
@@ -11,185 +11,333 @@
   "webcomponents": [
     {
       "kind": "main",
-      "tag": "wzeller-ui5-datepicker",
-      "url": "/ui5-datepicker.js",
-      "integrity": "sha256-AeZpEJNBpKZlhpYs/+p+aAN1GZu7GGmcZjNIAlsgH3s=",
-      "ignoreIntegrity": false
-    },
-    {
-      "kind": "styling",
-      "tag": "wzeller-ui5-datepicker-styling",
-      "url": "/styling-panel.js",
-      "integrity": "sha256-JpjSbii/Pq3ijn0h1gvOZ+1lLBwNZ2iUDi1Hg1BlGT4=",
-      "ignoreIntegrity": false
+      "tag": "wzeller-ui5-datepicker-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/datepicker/ui5-datepicker.js",
+      "integrity": "",
+      "ignoreIntegrity": true
     },
     {
       "kind": "builder",
-      "tag": "wzeller-ui5-datepicker-builder",
-      "url": "/builder-panel.js",
-      "integrity": "sha256-jldieuW/bibEHdxgCYEbZB6M6nuPg2A7pd5hL0Xogvg=",
-      "ignoreIntegrity": false
+      "tag": "wzeller-ui5-datepicker-builder-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/datepicker/builder-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-ui5-datepicker-styling-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/datepicker/styling-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
     }
   ],
   "properties": {
     "width": {
       "type": "integer",
-      "description": "Initiale Breite der Widget-Instanz in Pixeln.",
-      "default": 192
+      "description": "Initiale Widget-Breite in Pixeln.",
+      "default": 280
     },
-    "dateValue": {
-      "type": "Date",
-      "description": "Ausgewähltes Datum oder Startdatum eines Datumsbereichs."
+    "height": {
+      "type": "integer",
+      "description": "Initiale Widget-Höhe in Pixeln.",
+      "default": 64
     },
-    "secondDateValue": {
-      "type": "Date",
-      "description": "Enddatum eines Datumsbereichs."
-    },
-    "format": {
+    "dateMode": {
       "type": "string",
-      "description": "Anzeigeformat des Datums.",
+      "description": "Einzelwert (single) oder Zeitraum (range).",
+      "default": "single"
+    },
+    "displayFormat": {
+      "type": "string",
+      "description": "Auswahlpräzision und Anzeigeformat: dd.MM.yyyy, MMM, yyyy oder yyyy.",
       "default": "dd.MM.yyyy"
     },
-    "enablerange": {
+    "valueFormat": {
+      "type": "string",
+      "description": "Technisches Wertformat pro Endpunkt.",
+      "default": "yyyy-MM-dd"
+    },
+    "minDate": {
+      "type": "string",
+      "description": "Frühestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze.",
+      "default": ""
+    },
+    "maxDate": {
+      "type": "string",
+      "description": "Spätestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze.",
+      "default": ""
+    },
+    "defaultValue": {
+      "type": "string",
+      "description": "Standardwert in kanonischer Präzision; Zeitraum mit / trennen.",
+      "default": ""
+    },
+    "dateValue": {
+      "type": "string",
+      "description": "Einzelwert oder Startdatum als ISO-Datum yyyy-MM-dd; leer ohne Wert.",
+      "default": ""
+    },
+    "secondDateValue": {
+      "type": "string",
+      "description": "Enddatum als ISO-Datum yyyy-MM-dd; leer ohne Wert.",
+      "default": ""
+    },
+    "enabled": {
       "type": "boolean",
-      "description": "Aktiviert die Auswahl eines Datumsbereichs.",
-      "default": false
+      "description": "Aktiviert das Datumsfeld.",
+      "default": true
     },
-    "minDateValue": {
-      "type": "Date",
-      "description": "Frühestes auswählbares Datum."
+    "valueState": {
+      "type": "string",
+      "description": "Manueller ValueState: None, Error, Warning, Success, Information.",
+      "default": "None"
     },
-    "maxDateValue": {
-      "type": "Date",
-      "description": "Spätestes auswählbares Datum."
+    "valueStateText": {
+      "type": "string",
+      "description": "Text des manuellen ValueState.",
+      "default": ""
     },
     "useTextColor": {
       "type": "boolean",
-      "description": "Aktiviert eine individuelle Textfarbe.",
+      "description": "Individuelle Textfarbe aktivieren.",
       "default": false
     },
     "textColor": {
       "type": "string",
-      "description": "Individuelle Textfarbe im Format #RRGGBB.",
+      "description": "Textfarbe als HEX-Code.",
       "default": "#1D2D3E"
     },
     "useBackgroundColor": {
       "type": "boolean",
-      "description": "Aktiviert eine individuelle Hintergrundfarbe.",
+      "description": "Individuelle Hintergrundfarbe aktivieren.",
       "default": false
     },
     "backgroundColor": {
       "type": "string",
-      "description": "Individuelle Hintergrundfarbe im Format #RRGGBB.",
+      "description": "Hintergrundfarbe als HEX-Code.",
       "default": "#FFFFFF"
+    },
+    "borderStyle": {
+      "type": "string",
+      "description": "Rahmenstil der Widget-Fläche: none, solid, dashed, dotted.",
+      "default": "none"
+    },
+    "borderWidth": {
+      "type": "integer",
+      "description": "Rahmenbreite in px (0–100).",
+      "default": 1
+    },
+    "borderRadius": {
+      "type": "integer",
+      "description": "Eckenradius in px (0–20).",
+      "default": 0
+    },
+    "useBorderColor": {
+      "type": "boolean",
+      "description": "Individuelle Rahmenfarbe aktivieren.",
+      "default": false
+    },
+    "borderColor": {
+      "type": "string",
+      "description": "Rahmenfarbe als HEX-Code.",
+      "default": "#556B81"
+    },
+    "paddingLeft": {
+      "type": "integer",
+      "description": "Innenabstand links in px (0–100).",
+      "default": 8
+    },
+    "paddingTop": {
+      "type": "integer",
+      "description": "Innenabstand oben in px (0–100).",
+      "default": 8
+    },
+    "paddingRight": {
+      "type": "integer",
+      "description": "Innenabstand rechts in px (0–100).",
+      "default": 8
+    },
+    "paddingBottom": {
+      "type": "integer",
+      "description": "Innenabstand unten in px (0–100).",
+      "default": 8
+    },
+    "marginLeft": {
+      "type": "integer",
+      "description": "Außenabstand links in px (0–100).",
+      "default": 0
+    },
+    "marginTop": {
+      "type": "integer",
+      "description": "Außenabstand oben in px (0–100).",
+      "default": 0
+    },
+    "marginRight": {
+      "type": "integer",
+      "description": "Außenabstand rechts in px (0–100).",
+      "default": 0
+    },
+    "marginBottom": {
+      "type": "integer",
+      "description": "Außenabstand unten in px (0–100).",
+      "default": 0
     }
   },
   "methods": {
-    "clear": {
-      "description": "Entfernt das ausgewählte Datum beziehungsweise den Datumsbereich.",
-      "parameters": []
+    "getValue": {
+      "description": "Liefert den Einzelwert oder vollständigen Zeitraum im konfigurierten Wertformat; leer ohne vollständigen Wert.",
+      "returnType": "string"
     },
-    "getDateValue": {
-      "returnType": "Date",
-      "description": "Liefert das ausgewählte Datum oder das Startdatum.",
-      "parameters": []
-    },
-    "setDateValue": {
-      "description": "Setzt das ausgewählte Datum oder das Startdatum.",
+    "setValue": {
+      "description": "Setzt Einzelwert oder vollständigen Zeitraum (Start/Ende); leer löscht die Auswahl.",
       "parameters": [
         {
-          "name": "dv",
-          "type": "Date",
-          "description": "Das neue Datum."
+          "name": "value",
+          "type": "string",
+          "description": "Setzt Einzelwert oder vollständigen Zeitraum (Start/Ende); leer löscht die Auswahl."
+        }
+      ]
+    },
+    "getDateValue": {
+      "description": "Liefert: Einzelwert oder Startdatum als ISO-Datum yyyy-MM-dd; leer ohne Wert.",
+      "returnType": "string"
+    },
+    "setDateValue": {
+      "description": "Setzt: Einzelwert oder Startdatum als ISO-Datum yyyy-MM-dd; leer ohne Wert.",
+      "parameters": [
+        {
+          "name": "dateValue",
+          "type": "string",
+          "description": "Setzt: Einzelwert oder Startdatum als ISO-Datum yyyy-MM-dd; leer ohne Wert."
         }
       ]
     },
     "getSecondDateValue": {
-      "returnType": "Date",
-      "description": "Liefert das Enddatum eines Datumsbereichs.",
-      "parameters": []
+      "description": "Liefert: Enddatum als ISO-Datum yyyy-MM-dd; leer ohne Wert.",
+      "returnType": "string"
     },
     "setSecondDateValue": {
-      "description": "Setzt das Enddatum bei aktivierter Bereichsauswahl.",
+      "description": "Setzt: Enddatum als ISO-Datum yyyy-MM-dd; leer ohne Wert.",
       "parameters": [
         {
-          "name": "dv",
-          "type": "Date",
-          "description": "Das neue Enddatum."
+          "name": "secondDateValue",
+          "type": "string",
+          "description": "Setzt: Enddatum als ISO-Datum yyyy-MM-dd; leer ohne Wert."
+        }
+      ]
+    },
+    "getDisplayFormat": {
+      "description": "Liefert: Auswahlpräzision und Anzeigeformat: dd.MM.yyyy, MMM, yyyy oder yyyy.",
+      "returnType": "string"
+    },
+    "setDisplayFormat": {
+      "description": "Setzt: Auswahlpräzision und Anzeigeformat: dd.MM.yyyy, MMM, yyyy oder yyyy.",
+      "parameters": [
+        {
+          "name": "displayFormat",
+          "type": "string",
+          "description": "Setzt: Auswahlpräzision und Anzeigeformat: dd.MM.yyyy, MMM, yyyy oder yyyy."
+        }
+      ]
+    },
+    "getValueFormat": {
+      "description": "Liefert: Technisches Wertformat pro Endpunkt.",
+      "returnType": "string"
+    },
+    "setValueFormat": {
+      "description": "Setzt: Technisches Wertformat pro Endpunkt.",
+      "parameters": [
+        {
+          "name": "valueFormat",
+          "type": "string",
+          "description": "Setzt: Technisches Wertformat pro Endpunkt."
+        }
+      ]
+    },
+    "getMinDate": {
+      "description": "Liefert: Frühestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze.",
+      "returnType": "string"
+    },
+    "setMinDate": {
+      "description": "Setzt: Frühestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze.",
+      "parameters": [
+        {
+          "name": "minDate",
+          "type": "string",
+          "description": "Setzt: Frühestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze."
+        }
+      ]
+    },
+    "getMaxDate": {
+      "description": "Liefert: Spätestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze.",
+      "returnType": "string"
+    },
+    "setMaxDate": {
+      "description": "Setzt: Spätestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze.",
+      "parameters": [
+        {
+          "name": "maxDate",
+          "type": "string",
+          "description": "Setzt: Spätestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze."
+        }
+      ]
+    },
+    "getEnabled": {
+      "description": "Liefert: Aktiviert das Datumsfeld.",
+      "returnType": "boolean"
+    },
+    "setEnabled": {
+      "description": "Setzt: Aktiviert das Datumsfeld.",
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "description": "Setzt: Aktiviert das Datumsfeld."
+        }
+      ]
+    },
+    "getValueState": {
+      "description": "Liefert: Manueller ValueState: None, Error, Warning, Success, Information.",
+      "returnType": "string"
+    },
+    "setValueState": {
+      "description": "Setzt: Manueller ValueState: None, Error, Warning, Success, Information.",
+      "parameters": [
+        {
+          "name": "valueState",
+          "type": "string",
+          "description": "Setzt: Manueller ValueState: None, Error, Warning, Success, Information."
+        }
+      ]
+    },
+    "getValueStateText": {
+      "description": "Liefert: Text des manuellen ValueState.",
+      "returnType": "string"
+    },
+    "setValueStateText": {
+      "description": "Setzt: Text des manuellen ValueState.",
+      "parameters": [
+        {
+          "name": "valueStateText",
+          "type": "string",
+          "description": "Setzt: Text des manuellen ValueState."
         }
       ]
     },
     "isRangeEnabled": {
-      "returnType": "boolean",
-      "description": "Gibt an, ob die Bereichsauswahl aktiviert ist.",
-      "parameters": []
+      "description": "Gibt an, ob die Zeitraum-Auswahl aktiv ist.",
+      "returnType": "boolean"
     },
-    "getMinimumDateValue": {
-      "returnType": "Date",
-      "description": "Liefert das früheste auswählbare Datum.",
-      "parameters": []
-    },
-    "setMinimumDateValue": {
-      "description": "Setzt das früheste auswählbare Datum.",
-      "parameters": [
-        {
-          "name": "dv",
-          "type": "Date",
-          "description": "Das neue Minimaldatum."
-        }
-      ]
-    },
-    "clearMinimumDateValue": {
-      "description": "Entfernt die untere Datumsgrenze.",
-      "parameters": []
-    },
-    "getMaximumDateValue": {
-      "returnType": "Date",
-      "description": "Liefert das späteste auswählbare Datum.",
-      "parameters": []
-    },
-    "setMaximumDateValue": {
-      "description": "Setzt das späteste auswählbare Datum.",
-      "parameters": [
-        {
-          "name": "dv",
-          "type": "Date",
-          "description": "Das neue Maximaldatum."
-        }
-      ]
-    },
-    "clearMaximumDateValue": {
-      "description": "Entfernt die obere Datumsgrenze.",
-      "parameters": []
-    },
-    "setState": {
-      "description": "Setzt den ValueState und einen optionalen Meldungstext.",
-      "parameters": [
-        {
-          "name": "state",
-          "type": "string",
-          "description": "None, Success, Warning, Error oder Information."
-        },
-        {
-          "name": "stateText",
-          "type": "string",
-          "description": "Optionaler Meldungstext."
-        }
-      ]
-    },
-    "getState": {
-      "returnType": "string",
-      "description": "Liefert den aktuellen ValueState.",
-      "parameters": []
+    "clear": {
+      "description": "Entfernt die Datumsauswahl."
     },
     "clearState": {
-      "description": "Setzt ValueState und Meldungstext zurück.",
-      "parameters": []
+      "description": "Setzt den manuellen ValueState und Meldungstext zurück."
     }
   },
   "events": {
     "onChange": {
-      "description": "Wird ausgelöst, wenn der Benutzer eine gültige Datumsauswahl ändert."
+      "description": "Wird bei einer geänderten gültigen Datumsauswahl durch den Anwender ausgelöst."
     }
   }
 }

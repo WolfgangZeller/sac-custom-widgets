@@ -1,0 +1,228 @@
+{
+  "id": "wzeller.messagestrip",
+  "version": "0.1.0",
+  "name": "MessageStrip",
+  "description": "SAPUI5 MessageStrip für semantische Meldungen mit konfigurierbarem Text, Icon und Schließen-Button.",
+  "newInstancePrefix": "MessageStrip",
+  "vendor": "Wolfgang Zeller",
+  "eula": "",
+  "license": "ISC",
+  "icon": "https://tablericons.com/icons/outline/message.svg",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "wzeller-messagestrip-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/messagestrip/messagestrip.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    },
+    {
+      "kind": "builder",
+      "tag": "wzeller-messagestrip-builder-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/messagestrip/builder-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-messagestrip-styling-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/messagestrip/styling-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    }
+  ],
+  "properties": {
+    "width": {
+      "type": "integer",
+      "description": "Initiale Widget-Breite in Pixeln.",
+      "default": 480
+    },
+    "height": {
+      "type": "integer",
+      "description": "Initiale Widget-Höhe in Pixeln.",
+      "default": 80
+    },
+    "type": {
+      "type": "string",
+      "description": "Meldungstyp: Information, Success, Warning oder Error.",
+      "default": "Information"
+    },
+    "text": {
+      "type": "string",
+      "description": "Meldungstext.",
+      "default": ""
+    },
+    "showIcon": {
+      "type": "boolean",
+      "description": "Anzeige des Meldungs-Icons.",
+      "default": true
+    },
+    "showCloseButton": {
+      "type": "boolean",
+      "description": "Anzeige des Schließen-Buttons.",
+      "default": false
+    },
+    "customIcon": {
+      "type": "string",
+      "description": "Optionale SAP-Icon-URI; leer = Standard-Icon.",
+      "default": ""
+    },
+    "messageVisible": {
+      "type": "boolean",
+      "description": "Sichtbarkeit der Meldung unabhängig vom SAC-Container.",
+      "default": true
+    },
+    "borderStyle": {
+      "type": "string",
+      "description": "Rahmenstil der Widget-Fläche: none, solid, dashed, dotted.",
+      "default": "none"
+    },
+    "borderWidth": {
+      "type": "integer",
+      "description": "Rahmenbreite in px (0–100).",
+      "default": 1
+    },
+    "borderRadius": {
+      "type": "integer",
+      "description": "Eckenradius in px (0–20).",
+      "default": 0
+    },
+    "useBorderColor": {
+      "type": "boolean",
+      "description": "Individuelle Rahmenfarbe aktivieren.",
+      "default": false
+    },
+    "borderColor": {
+      "type": "string",
+      "description": "Rahmenfarbe als HEX-Code.",
+      "default": "#556B81"
+    },
+    "paddingLeft": {
+      "type": "integer",
+      "description": "Innenabstand links in px (0–100).",
+      "default": 8
+    },
+    "paddingTop": {
+      "type": "integer",
+      "description": "Innenabstand oben in px (0–100).",
+      "default": 8
+    },
+    "paddingRight": {
+      "type": "integer",
+      "description": "Innenabstand rechts in px (0–100).",
+      "default": 8
+    },
+    "paddingBottom": {
+      "type": "integer",
+      "description": "Innenabstand unten in px (0–100).",
+      "default": 8
+    },
+    "marginLeft": {
+      "type": "integer",
+      "description": "Außenabstand links in px (0–100).",
+      "default": 0
+    },
+    "marginTop": {
+      "type": "integer",
+      "description": "Außenabstand oben in px (0–100).",
+      "default": 0
+    },
+    "marginRight": {
+      "type": "integer",
+      "description": "Außenabstand rechts in px (0–100).",
+      "default": 0
+    },
+    "marginBottom": {
+      "type": "integer",
+      "description": "Außenabstand unten in px (0–100).",
+      "default": 0
+    }
+  },
+  "methods": {
+    "getText": {
+      "description": "Liefert: Meldungstext.",
+      "returnType": "string"
+    },
+    "setText": {
+      "description": "Setzt: Meldungstext.",
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "Setzt: Meldungstext."
+        }
+      ]
+    },
+    "getType": {
+      "description": "Liefert: Meldungstyp: Information, Success, Warning oder Error.",
+      "returnType": "string"
+    },
+    "setType": {
+      "description": "Setzt: Meldungstyp: Information, Success, Warning oder Error.",
+      "parameters": [
+        {
+          "name": "type",
+          "type": "string",
+          "description": "Setzt: Meldungstyp: Information, Success, Warning oder Error."
+        }
+      ]
+    },
+    "getShowIcon": {
+      "description": "Liefert: Anzeige des Meldungs-Icons.",
+      "returnType": "boolean"
+    },
+    "setShowIcon": {
+      "description": "Setzt: Anzeige des Meldungs-Icons.",
+      "parameters": [
+        {
+          "name": "showIcon",
+          "type": "boolean",
+          "description": "Setzt: Anzeige des Meldungs-Icons."
+        }
+      ]
+    },
+    "getShowCloseButton": {
+      "description": "Liefert: Anzeige des Schließen-Buttons.",
+      "returnType": "boolean"
+    },
+    "setShowCloseButton": {
+      "description": "Setzt: Anzeige des Schließen-Buttons.",
+      "parameters": [
+        {
+          "name": "showCloseButton",
+          "type": "boolean",
+          "description": "Setzt: Anzeige des Schließen-Buttons."
+        }
+      ]
+    },
+    "getCustomIcon": {
+      "description": "Liefert: Optionale SAP-Icon-URI; leer = Standard-Icon.",
+      "returnType": "string"
+    },
+    "setCustomIcon": {
+      "description": "Setzt: Optionale SAP-Icon-URI; leer = Standard-Icon.",
+      "parameters": [
+        {
+          "name": "customIcon",
+          "type": "string",
+          "description": "Setzt: Optionale SAP-Icon-URI; leer = Standard-Icon."
+        }
+      ]
+    },
+    "isMessageVisible": {
+      "description": "Gibt an, ob die Meldung sichtbar ist.",
+      "returnType": "boolean"
+    },
+    "showMessage": {
+      "description": "Zeigt die Meldung erneut an."
+    },
+    "hideMessage": {
+      "description": "Blendet die Meldung aus; löst onClose nicht aus."
+    }
+  },
+  "events": {
+    "onClose": {
+      "description": "Wird nach dem Schließen durch den Anwender ausgelöst."
+    }
+  }
+}

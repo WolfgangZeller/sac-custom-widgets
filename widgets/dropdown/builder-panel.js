@@ -1,446 +1,265 @@
 (function () {
     "use strict";
-    const ELEMENT_TAG = "wzeller-ui5-dropdown-builder";
-    const DEFAULT_ITEMS = [
-        { key: "value-1", text: "Wert 1", group: "Gruppe 1" },
-        { key: "value-2", text: "Wert 2", group: "Gruppe 1" },
-        { key: "value-3", text: "Wert 3", group: "Gruppe 2" }
-    ];
-    const MIN_ITEMS = 2;
-    const MAX_ITEMS = 12;
-    const template = document.createElement("template");
-    template.innerHTML = `
-        <style>
-            :host {
-                display: block;
-                box-sizing: border-box;
-                color: #1d2d3e;
-                font-family: Arial, sans-serif;
-                font-size: 13px;
-                padding: 16px;
-                container-type: inline-size;
+    const TAG="wzeller-ui5-dropdown-builder-0";
+    const DEFAULTS={"items":"[{\"key\":\"value-1\",\"text\":\"Wert 1\",\"group\":\"Gruppe 1\"},{\"key\":\"value-2\",\"text\":\"Wert 2\",\"group\":\"Gruppe 1\"},{\"key\":\"value-3\",\"text\":\"Wert 3\",\"group\":\"Gruppe 2\"}]","selectedKey":"value-1","allowEmptySelection":false,"enabled":true};
+    // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
+    const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    const bool = value => value === true || value === "true";
+    const string = value => String(value ?? "");
+    const hex = value => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(string(value).trim());
+    function report(error) { console.error("[" + TAG + "]", error); }
+    function guard(fn) {
+        try { return fn(); } catch (error) { report(error); }
+    }
+    function load(names) {
+        return new Promise((resolve, reject) => {
+            const start = Date.now();
+            function attempt() {
+                if (window.sap?.ui && typeof sap.ui.require === "function") {
+                    const timer = setTimeout(() => reject(new Error("SAPUI5 module timeout: " + names.join(", "))), 15000);
+                    try {
+                        sap.ui.require(names, (...mods) => { clearTimeout(timer); resolve(mods); },
+                            error => { clearTimeout(timer); reject(error); });
+                    } catch (error) { clearTimeout(timer); reject(error); }
+                } else if (Date.now() - start < 10000) {
+                    setTimeout(attempt, 100);
+                } else reject(new Error("SAPUI5 runtime unavailable"));
             }
-            * {
-                box-sizing: border-box;
-            }
-            h2 {
-                font-size: 16px;
-                font-weight: 600;
-                margin: 0 0 16px;
-            }
-            h3 {
-                font-size: 14px;
-                font-weight: 600;
-                margin: 0;
-            }
-            label {
-                display: block;
-                font-weight: 600;
-                margin: 0 0 5px;
-            }
-            input,
-            button {
-                border: 1px solid #89919a;
-                border-radius: 4px;
-                font: inherit;
-                min-height: 30px;
-                padding: 5px 8px;
-            }
-            input {
-                background: #fff;
-                color: #1d2d3e;
-                width: 100%;
-            }
-            input:focus,
-            button:focus-visible {
-                outline: 2px solid #0070f2;
-                outline-offset: 1px;
-            }
-            button {
-                background: #f5f6f7;
-                color: #1d2d3e;
-                cursor: pointer;
-            }
-            button:hover:not(:disabled) {
-                background: #e8ebed;
-            }
-            button:disabled {
-                cursor: default;
-                opacity: .5;
-            }
-            .items-head {
-                align-items: center;
-                display: flex;
-                justify-content: space-between;
-                flex-wrap: wrap;
-                gap: 8px;
-            }
-            .item-list {
-                display: grid;
-                gap: 8px;
-                margin-top: 12px;
-            }
-            .item-card {
-                border: 1px solid #d5dadd;
-                border-radius: 6px;
-                padding: 9px 10px;
-            }
-            .item-title {
-                align-items: center;
-                display: flex;
-                justify-content: space-between;
-                flex-wrap: wrap;
-                gap: 6px;
-                margin-bottom: 7px;
-            }
-            .item-title strong {
-                font-size: 13px;
-            }
-            .field-grid {
-                display: grid;
-                gap: 8px;
-                grid-template-columns: minmax(0, 1fr);
-            }
-            .field {
-                margin-bottom: 0;
-                min-width: 0;
-            }
-            .field label {
-                font-size: 12px;
-                margin-bottom: 3px;
-            }
-            .field input {
-                min-height: 30px;
-                padding: 4px 7px;
-            }
-            @container (min-width: 550px) {
-                .field-grid {
-                    grid-template-columns: repeat(3, minmax(0, 1fr));
-                }
-            }
-            .actions {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 6px;
-            }
-            .actions button {
-                min-width: 34px;
-                padding-left: 8px;
-                padding-right: 8px;
-            }
-            .remove {
-                color: #aa0808;
-            }
-            .hint {
-                color: #5b738b;
-                font-size: 12px;
-                line-height: 1.4;
-                margin: 6px 0 0;
-            }
-            .empty {
-                color: #5b738b;
-                font-style: italic;
-                padding: 12px 0;
-            }
-        </style>
-        <h2>UI5 Dropdown</h2>
-        <div class="items-head">
-            <h3>Dropdown-Einträge</h3>
-            <button id="add-item" type="button">+ Eintrag hinzufügen</button>
-        </div>
-        <p class="hint">
-            Jeder Eintrag benötigt eine eindeutige ID.
-            Die Zuordnung zu einer Gruppe ist optional.
-        </p>
-        <p class="hint" id="guideline-note"></p>
-        <div class="item-list" id="item-list"></div>
-    `;
-    function parseItems(value) {
-        let entries;
-        try {
-            entries = Array.isArray(value) ? value : JSON.parse(String(value));
-        } catch (error) {
-            console.error("[UI5 Dropdown Builder] Invalid items JSON:", error);
-            return null;
-        }
-        if (!Array.isArray(entries)) {
-            console.error("[UI5 Dropdown Builder] Expected an array:", entries);
-            return null;
-        }
-        const keys = new Set();
-        return entries.map((item, index) => {
-            const baseKey = item && item.key != null && String(item.key).trim()
-                ? String(item.key).trim()
-                : "item-" + (index + 1);
-            let key = baseKey;
-            let suffix = 2;
-            while (keys.has(key)) {
-                key = baseKey + "-" + suffix++;
-            }
-            keys.add(key);
-            return {
-                key: key,
-                text: item && item.text != null ? String(item.text) : "",
-                group: item && item.group != null ? String(item.group).trim() : ""
-            };
+            attempt();
         });
     }
-    class Ui5DropdownBuilder extends HTMLElement {
+    function emit(element, properties) {
+        if (Object.keys(properties).length) element.dispatchEvent(new CustomEvent("propertiesChanged", {
+            detail: { properties }
+        }));
+    }
+    const changed = (previous, next) => Object.fromEntries(
+        Object.entries(next).filter(([key, value]) => previous[key] !== value)
+    );
+    function allowed(patch, defaults) {
+        return Object.fromEntries(Object.entries(patch || {}).filter(([key]) => owns(defaults, key)));
+    }
+    function normalizeStyle(patch, defaults) {
+        const result = {};
+        for (const [key, value] of Object.entries(allowed(patch, defaults))) {
+            const fallback = defaults[key];
+            if (typeof fallback === "boolean") result[key] = bool(value);
+            else if (typeof fallback === "number") {
+                const min = key === "tabTextSize" ? 10 : key === "tabIconSize" ? 12 : 0;
+                const max = key === "borderRadius" ? 20 : key === "tabTextSize" ? 24 : key === "tabIconSize" ? 48 : 100;
+                const n = value === "" || value == null ? NaN : Number(value);
+                if (!Number.isInteger(n) || n < min || n > max) throw new Error("Invalid " + key + ": " + value);
+                result[key] = n;
+            } else if (key === "borderStyle") {
+                if (!["none", "solid", "dashed", "dotted"].includes(value)) throw new Error("Invalid border style: " + value);
+                result[key] = value;
+            } else if (/Color$/.test(key)) {
+                if (!hex(value)) throw new Error("Invalid color: " + value);
+                result[key] = string(value).trim().toUpperCase();
+            }
+        }
+        return result;
+    }
+    function register(ctor) {
+        if (!customElements.get(TAG)) customElements.define(TAG, ctor);
+    }
+    class Panel extends HTMLElement {
         constructor() {
             super();
-            this._items = DEFAULT_ITEMS.map((item) => ({ ...item }));
-            this._keyCounter = 0;
-            this._shadowRoot = this.attachShadow({ mode: "open" });
-            this._shadowRoot.appendChild(template.content.cloneNode(true));
-            this._itemsContainer = this._shadowRoot.getElementById("item-list");
-            this._addButton = this._shadowRoot.getElementById("add-item");
-            this._guidelineNote = this._shadowRoot.getElementById("guideline-note");
-            this._addButton.addEventListener("click", () => this._addItem());
-            this._itemsContainer.addEventListener("change", (event) => {
-                this._onItemChange(event);
-            });
-            this._itemsContainer.addEventListener("click", (event) => {
-                this._onItemAction(event);
-            });
-            this._renderItems();
+            this._props = {...DEFAULTS};
+            this._pending = {};
+            this._mount = document.createElement("div");
+            this._epoch = 0;
+            this._root = null;
+            this._ui = null;
+            this._active = false;
         }
-        // SAC Lifecycle
-        onCustomWidgetBeforeUpdate(changedProperties) {
-            const changes = changedProperties || {};
-            if (Object.prototype.hasOwnProperty.call(changes, "items")) {
-                this.items = changes.items;
-            }
-        }
-        onCustomWidgetAfterUpdate(changedProperties) {
-            const changes = changedProperties || {};
-            if (Object.prototype.hasOwnProperty.call(changes, "items")) {
-                this.items = changes.items;
-            }
-        }
-        // Properties
-        get items() {
-            return JSON.stringify(this._items);
-        }
-        set items(value) {
-            const items = parseItems(value);
-            if (!items) return;
-            if (JSON.stringify(items) === JSON.stringify(this._items)) return;
-            this._items = items;
-            this._renderItems();
-        }
-        // Data handling
-        _newKey() {
-            const existingKeys = new Set(this._items.map((item) => item.key));
-            let key;
-            do {
-                this._keyCounter += 1;
-                key = "option-" + Date.now() + "-" + this._keyCounter;
-            } while (existingKeys.has(key));
-            return key;
-        }
-        _uniqueKey(value, itemIndex) {
-            const baseKey = String(value).trim() || "item-" + (itemIndex + 1);
-            const otherKeys = new Set(
-                this._items
-                    .filter((item, index) => index !== itemIndex)
-                    .map((item) => item.key)
-            );
-            let key = baseKey;
-            let suffix = 2;
-            while (otherKeys.has(key)) {
-                key = baseKey + "-" + suffix++;
-            }
-            return key;
-        }
-        // Rendering
-        _renderItems() {
-            this._itemsContainer.replaceChildren();
-            if (!this._items.length) {
-                const empty = document.createElement("div");
-                empty.className = "empty";
-                empty.textContent = "Noch keine Einträge vorhanden.";
-                this._itemsContainer.appendChild(empty);
-            }
-            this._items.forEach((item, index) => {
-                const card = document.createElement("div");
-                card.className = "item-card";
-                card.dataset.index = String(index);
-                card.appendChild(this._createHeading(index));
-                const fields = document.createElement("div");
-                fields.className = "field-grid";
-                fields.appendChild(this._createField("ID", "key", item.key, index));
-                fields.appendChild(this._createField("Text", "text", item.text, index));
-                fields.appendChild(this._createField("Gruppe (optional)", "group", item.group, index));
-                card.appendChild(fields);
-                this._itemsContainer.appendChild(card);
-            });
-            this._addButton.disabled = this._items.length >= MAX_ITEMS;
-            this._renderGuideline();
-        }
-        _createHeading(index) {
-            const heading = document.createElement("div");
-            heading.className = "item-title";
-            const title = document.createElement("strong");
-            title.textContent = "Eintrag " + (index + 1);
-            heading.appendChild(title);
-            const actions = document.createElement("div");
-            actions.className = "actions";
-            actions.appendChild(this._createActionButton({
-                index: index,
-                action: "up",
-                text: "↑",
-                label: "Eintrag " + (index + 1) + " nach oben verschieben",
-                disabled: index === 0
-            }));
-            actions.appendChild(this._createActionButton({
-                index: index,
-                action: "down",
-                text: "↓",
-                label: "Eintrag " + (index + 1) + " nach unten verschieben",
-                disabled: index === this._items.length - 1
-            }));
-            actions.appendChild(this._createActionButton({
-                index: index,
-                action: "remove",
-                text: "Entfernen",
-                label: "Eintrag " + (index + 1) + " entfernen",
-                className: "remove",
-                disabled: this._items.length <= MIN_ITEMS
-            }));
-            heading.appendChild(actions);
-            return heading;
-        }
-        _createActionButton(config) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.dataset.index = String(config.index);
-            button.dataset.action = config.action;
-            button.textContent = config.text;
-            button.title = config.label;
-            button.setAttribute("aria-label", config.label);
-            button.disabled = Boolean(config.disabled);
-            if (config.className) {
-                button.className = config.className;
-            }
-            return button;
-        }
-        _createField(labelText, fieldName, value, index) {
-            const wrapper = document.createElement("div");
-            wrapper.className = "field";
-            const inputId = "item-" + index + "-" + fieldName;
-            const label = document.createElement("label");
-            label.htmlFor = inputId;
-            label.textContent = labelText;
-            const input = document.createElement("input");
-            input.id = inputId;
-            input.type = "text";
-            input.value = value || "";
-            input.dataset.index = String(index);
-            input.dataset.field = fieldName;
-            input.required = fieldName === "key";
-            wrapper.appendChild(label);
-            wrapper.appendChild(input);
-            return wrapper;
-        }
-        // UX Guidelines
-        _renderGuideline() {
-            if (this._items.length < MIN_ITEMS || this._items.length > MAX_ITEMS) {
-                this._guidelineNote.textContent =
-                    "Fiori empfiehlt 2 bis 12 kurze Optionen.";
-            } else if (this._items.length > 8 && !this._isAlphabetical()) {
-                this._guidelineNote.textContent =
-                    "Bei mehr als 8 Optionen empfiehlt Fiori eine alphabetische Sortierung.";
-            } else {
-                this._guidelineNote.textContent =
-                    "Fiori empfiehlt kurze Optionstexte und ab 9 Optionen eine alphabetische Sortierung.";
-            }
-        }
-        _isAlphabetical() {
-            const texts = this._items.map((item) => item.text.trim());
-            const sorted = [...texts].sort(
-                (a, b) => a.localeCompare(b, "de", { sensitivity: "base" })
-            );
-            return texts.every((text, index) => text === sorted[index]);
-        }
-        // User interaction
-        _addItem() {
-            if (this._items.length >= MAX_ITEMS) return;
-            this._items.push({
-                key: this._newKey(),
-                text: "Neue Option",
-                group: ""
-            });
-            this._commitItems();
-        }
-        _onItemChange(event) {
-            const input = event.target;
-            if (!input.matches("input[data-field]")) return;
-            const index = Number(input.dataset.index);
-            const field = input.dataset.field;
-            const item = this._items[index];
-            if (!item) return;
-            if (field === "key") {
-                item.key = this._uniqueKey(input.value, index);
-                input.value = item.key;
-            } else if (field === "text") {
-                item.text = input.value;
-            } else if (field === "group") {
-                item.group = input.value.trim();
-                input.value = item.group;
-            } else {
-                return;
-            }
-            this._renderGuideline();
-            this._emitChanges();
-        }
-        _onItemAction(event) {
-            const button = event.target.closest("button[data-action]");
-            if (!button || button.disabled) return;
-            const index = Number(button.dataset.index);
-            const action = button.dataset.action;
-            if (!Number.isInteger(index) || index < 0 || index >= this._items.length) return;
-            switch (action) {
-                case "up":
-                    if (index === 0) return;
-                    [this._items[index - 1], this._items[index]] =
-                        [this._items[index], this._items[index - 1]];
-                    break;
-                case "down":
-                    if (index >= this._items.length - 1) return;
-                    [this._items[index], this._items[index + 1]] =
-                        [this._items[index + 1], this._items[index]];
-                    break;
-                case "remove":
-                    if (this._items.length <= MIN_ITEMS) return;
-                    this._items.splice(index, 1);
-                    break;
-                default:
-                    return;
-            }
-            this._commitItems();
-        }
-        // SAC Property Synchronization
-        _commitItems() {
-            this._renderItems();
-            this._emitChanges();
-        }
-        _emitChanges() {
-            this.dispatchEvent(new CustomEvent("propertiesChanged", {
-                detail: {
-                    properties: {
-                        items: JSON.stringify(this._items)
-                    }
+        connectedCallback() {
+            this._active = true;
+            const epoch = ++this._epoch;
+            Object.assign(this.style, {display:"block", width:"100%", boxSizing:"border-box"});
+            if (!this.contains(this._mount)) this.appendChild(this._mount);
+            load(MODULES).then(ui => {
+                if (!this._active || !this.isConnected || epoch !== this._epoch) return;
+                this._ui = ui;
+                this._flush();
+                this._render();
+            }).catch(error => {
+                report(error);
+                if (this._active && epoch === this._epoch) {
+                    this._destroy();
+                    this._mount.textContent = "Panel konnte nicht geladen werden.";
+                    this._mount.setAttribute("role","alert");
                 }
-            }));
+            });
+        }
+        disconnectedCallback() { this._disconnect(); }
+        onCustomWidgetDestroy() { this._disconnect(); }
+        _disconnect() {
+            ++this._epoch; this._active = false;
+            this._destroy(); this._ui = null;
+            this._mount.replaceChildren();
+        }
+        _destroy() {
+            if (this._root) guard(() => this._root.destroy());
+            this._root = null;
+        }
+        onCustomWidgetAfterUpdate(patch) {
+            Object.assign(this._pending, allowed(patch, DEFAULTS));
+            this._flush();
+        }
+        _queue(key, value) {
+            this._pending[key] = value;
+            if (this._scheduled) return;
+            this._scheduled = true;
+            queueMicrotask(() => { this._scheduled = false; this._flush(); });
+        }
+        _flush() {
+            const patch = this._pending; this._pending = {};
+            if (!Object.keys(patch).length) return;
+            guard(() => this._accept(patch, false));
+        }
+        _accept(patch, notify) {
+            const next = this._normalize(this._props, patch);
+            const delta = changed(this._props, next);
+            this._props = next;
+            if (Object.keys(delta).length && this._root) this._sync(delta);
+            if (notify) emit(this, delta);
+        }
+        _commit(patch) { guard(() => this._accept(patch, true)); }
+        _render() {
+            if (!this._active || !this._ui) return;
+            this._destroy();
+            this._mount.replaceChildren();
+            this._root = this._build();
+            this._root.placeAt(this._mount);
+            this._mount.removeAttribute("role");
+        }
+        _sync() { this._render(); }
+        _normalize(previous, patch) { return {...previous, ...allowed(patch, DEFAULTS)}; }
+    }
+    function panelProperties(ctor) {
+        for (const key of Object.keys(DEFAULTS)) {
+            Object.defineProperty(ctor.prototype, key, {
+                get() { return owns(this._pending,key) ? this._pending[key] : this._props[key]; },
+                set(value) { this._queue(key, value); }
+            });
+        }
+        register(ctor);
+    }
+    // Builder layout helpers: native UI5, full panel width, no fixed content columns.
+    function box(ui, items) {
+        const control = new ui.VBox({width:"auto", items});
+        control.addStyleClass("sapUiSmallMargin");
+        return control;
+    }
+    function field(ui, label, control) {
+        const group = new ui.VBox({width:"100%", items:[new ui.Label({text:label,labelFor:control,wrapping:true}),control]});
+        group.addStyleClass("sapUiTinyMarginTop");
+        return group;
+    }
+    function dropdown(ui, items, selectedKey, change, extra={}) {
+        return new ui.Select({width:"100%",items:items.map(([key,text])=>new ui.Item({key,text})),selectedKey,
+            change:e=>guard(()=>change(e.getSource().getSelectedKey())),...extra});
+    }
+    function input(ui, value, change, extra={}) {
+        return new ui.Input({width:"100%",value,change:e=>guard(()=>change(e.getSource().getValue(),e.getSource())),...extra});
+    }
+    function button(ui, text, icon, press, extra={}) {
+        return new ui.Button({text,icon,tooltip:text,press:()=>guard(press),...extra});
+    }
+    function check(ui, text, selected, change) {
+        const c = new ui.CheckBox({text,width:"100%",selected,select:e=>guard(()=>change(e.getParameter("selected")))});
+        c.addStyleClass("sapUiTinyMarginTop"); return c;
+    }
+    function invalid(control, message) {
+        control.setValueState("Error"); control.setValueStateText(message);
+        report(new Error(message));
+    }
+    function decodeItems(value) {
+        const input = typeof value === "string" ? JSON.parse(value) : value;
+        if (!Array.isArray(input)) throw new Error("Einträge müssen eine Liste sein.");
+        const keys = new Set();
+        return input.map(entry=>{
+            if (!entry || typeof entry !== "object" || typeof entry.key !== "string") throw new Error("Ungültiger Dropdown-Eintrag.");
+            const key = entry.key.trim();
+            if (!key || keys.has(key)) throw new Error("Jeder Eintrag benötigt einen eindeutigen, nicht leeren Key: " + key);
+            keys.add(key);
+            return {key,text:string(entry.text ?? key) || key,group:string(entry.group).trim()};
+        });
+    }
+    function dropdownProps(previous,patch) {
+        const p = {...previous};
+        if (owns(patch,"items")) p.items = JSON.stringify(decodeItems(patch.items));
+        if (owns(patch,"allowEmptySelection")) p.allowEmptySelection = bool(patch.allowEmptySelection);
+        if (owns(patch,"enabled")) p.enabled = bool(patch.enabled);
+        if (owns(patch,"selectedKey")) p.selectedKey = string(patch.selectedKey);
+        const items = decodeItems(p.items);
+        if (!items.some(i=>i.key===p.selectedKey)) p.selectedKey = p.allowEmptySelection ? "" : items[0]?.key || "";
+        return p;
+    }
+    const MODULES=["sap/m/VBox","sap/m/HBox","sap/m/Label","sap/m/Select","sap/ui/core/Item","sap/m/Button","sap/m/CheckBox","sap/m/Input","sap/m/List","sap/m/StandardListItem"];
+    class DropdownBuilder extends Panel {
+        _normalize(previous,patch) { return dropdownProps(previous,patch); }
+        _build() {
+            const [VBox,HBox,Label,Select,Item,Button,CheckBox,Input,List,StandardListItem]=this._ui;
+            const ui={VBox,HBox,Label,Select,Item,Button,CheckBox,Input};
+            const p=this._props, items=decodeItems(p.items);
+            if (!items.some(i=>i.key===this._editing)) this._editing=items[0]?.key || "";
+            const current=items.find(i=>i.key===this._editing);
+            const entries=items.map(i=>[i.key,i.text + (i.group?" ("+i.group+")":"")]);
+            if (p.allowEmptySelection || !items.length) entries.unshift(["","Keine Auswahl"]);
+            const preset=dropdown(ui,entries,p.selectedKey,selectedKey=>this._commit({selectedKey}),{enabled:items.length>0,forceSelection:!p.allowEmptySelection});
+            const empty=check(ui,"Leere Auswahl erlauben",p.allowEmptySelection,allowEmptySelection=>this._commit({allowEmptySelection}));
+            const enabled=check(ui,"Aktiviert",p.enabled,enabled=>this._commit({enabled}));
+            const add=button(ui,"Eintrag hinzufügen","sap-icon://add",()=>{
+                const items=decodeItems(this._props.items), keys=new Set(items.map(i=>i.key));
+                let n=1;while(keys.has("value-"+n)) n++;
+                this._editing="value-"+n;
+                this._commit({items:JSON.stringify([...items,{key:this._editing,text:"Wert "+n,group:""}])});
+            },{width:"100%"});
+            add.addStyleClass("sapUiSmallMarginTop");
+            const list=new List({width:"100%",mode:"SingleSelectMaster",includeItemInSelection:true,noDataText:"Keine Einträge",selectionChange:e=>guard(()=>{
+                const item=e.getParameter("listItem");
+                if(item){this._editing=item.data("key");this._render();}
+            })});
+            for(const i of items){
+                const row=new StandardListItem({title:i.text,description:i.group || i.key,selected:i.key===this._editing});
+                row.data("key",i.key); list.addItem(row);
+            }
+            const parts=[field(ui,"Vorausgewählter Eintrag",preset),empty,enabled,add,list];
+            if (current) {
+                const edit=(key,value,c)=>{
+                    try {
+                        const next=decodeItems(this._props.items), i=next.findIndex(x=>x.key===this._editing);
+                        const old=next[i].key;
+                        next[i][key]=key==="key" || key==="group" ? value.trim() : value;
+                        const valid=decodeItems(next);
+                        const selectedKey=this._props.selectedKey===old ? valid[i].key : this._props.selectedKey;
+                        this._editing=valid[i].key;
+                        c.setValueState("None");
+                        this._commit({items:JSON.stringify(valid),selectedKey});
+                    } catch(error) { invalid(c,error.message); }
+                };
+                const idx=items.findIndex(i=>i.key===current.key);
+                const move=direction=>{
+                    const next=decodeItems(this._props.items), i=next.findIndex(x=>x.key===this._editing);
+                    if (i+direction<0 || i+direction>=next.length) return;
+                    [next[i],next[i+direction]]=[next[i+direction],next[i]];
+                    this._commit({items:JSON.stringify(next)});
+                };
+                const row=new HBox({width:"100%",items:[
+                    button(ui,"","sap-icon://navigation-up-arrow",()=>move(-1),{enabled:idx>0,tooltip:"Nach oben"}),
+                    button(ui,"","sap-icon://navigation-down-arrow",()=>move(1),{enabled:idx<items.length-1,tooltip:"Nach unten"}),
+                    button(ui,"","sap-icon://delete",()=>this._commit({items:JSON.stringify(decodeItems(this._props.items).filter(i=>i.key!==this._editing))}),{tooltip:"Entfernen",type:"Reject"})
+                ]});
+                parts.push(field(ui,"Key",input(ui,current.key,(v,c)=>edit("key",v,c),{required:true})),
+                    field(ui,"Text",input(ui,current.text,(v,c)=>edit("text",v,c))),
+                    field(ui,"Gruppe (optional)",input(ui,current.group,(v,c)=>edit("group",v,c))),row);
+            }
+            return box(ui,parts);
         }
     }
-    try {
-        if (!customElements.get(ELEMENT_TAG)) {
-            customElements.define(ELEMENT_TAG, Ui5DropdownBuilder);
-            console.info("[UI5 Dropdown Builder] Registered:", ELEMENT_TAG);
-        }
-    } catch (error) {
-        console.error("[UI5 Dropdown Builder] Registration failed:", error);
-        throw error;
-    }
+    panelProperties(DropdownBuilder);
+
 })();

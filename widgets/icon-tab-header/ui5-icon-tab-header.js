@@ -1,673 +1,303 @@
 (function () {
-  "use strict";
-
-  const ELEMENT_TAG = "wzeller-ui5-icon-tab-header";
-  const DEFAULT_TABS = [
-    { label: "Tab 1", key: "tab1", icon: "", items: [] },
-    { label: "Tab 2", key: "tab2", icon: "", items: [] }
-  ];
-  const COLOR_STYLE_ID = "wzeller-ui5-icon-tab-header-color-styles";
-
-  function ensureColorStyles() {
-    if (document.getElementById(COLOR_STYLE_ID)) {
-      return;
+    "use strict";
+    const TAG="wzeller-ui5-icon-tab-header-0";
+    const DEFAULTS={"tabs":"[{\"label\":\"Tab 1\",\"key\":\"tab1\",\"icon\":\"\",\"items\":[]},{\"label\":\"Tab 2\",\"key\":\"tab2\",\"icon\":\"\",\"items\":[]}]","selectedKey":"tab1"};
+    const STYLE={"useTabTextSize":false,"tabTextSize":14,"useTabIconSize":false,"tabIconSize":24,"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useActiveTabColor":false,"activeTabColor":"#0070F2","borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+    // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
+    const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    const bool = value => value === true || value === "true";
+    const string = value => String(value ?? "");
+    const hex = value => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(string(value).trim());
+    function report(error) { console.error("[" + TAG + "]", error); }
+    function guard(fn) {
+        try { return fn(); } catch (error) { report(error); }
     }
-
-    const style = document.createElement("style");
-    style.id = COLOR_STYLE_ID;
-    style.textContent = `
-      .wzeller-ith-header.wzeller-ith-tab-color-enabled .sapMITBFilter .sapMITBText,
-      .wzeller-ith-header.wzeller-ith-tab-color-enabled .sapMITBFilter .sapMITBFilterIcon,
-      .wzeller-ith-header.wzeller-ith-tab-color-enabled .sapMITBFilter .sapUiIcon {
-        color: var(--wzeller-ith-tab-color) !important;
-      }
-      .wzeller-ith-header.wzeller-ith-active-color-enabled .sapMITBSelected .sapMITBText,
-      .wzeller-ith-header.wzeller-ith-active-color-enabled .sapMITBSelected .sapMITBFilterIcon,
-      .wzeller-ith-header.wzeller-ith-active-color-enabled .sapMITBSelected .sapUiIcon {
-        color: var(--wzeller-ith-active-color) !important;
-      }
-      .wzeller-ith-header.wzeller-ith-active-color-enabled .sapMITBSelected .sapMITBContentArrow {
-        border-bottom-color: var(--wzeller-ith-active-color) !important;
-      }
-      .wzeller-ith-header.wzeller-ith-active-color-enabled .sapMITBSelected .sapMITBContentArrow::after {
-        background-color: var(--wzeller-ith-active-color) !important;
-      }
-      .wzeller-ith-header.wzeller-ith-header-background-enabled,
-      .wzeller-ith-header.wzeller-ith-header-background-enabled .sapMITHWrapper,
-      .wzeller-ith-header.wzeller-ith-header-background-enabled .sapMITBHeadContainer,
-      .wzeller-ith-header.wzeller-ith-header-background-enabled .sapMITBHead {
-        background-color: var(--wzeller-ith-header-background-color) !important;
-      }
-      .wzeller-ith-header.wzeller-ith-tab-text-size-enabled .sapMITBFilter .sapMITBText {
-        font-size: var(--wzeller-ith-tab-text-size) !important;
-      }
-      .wzeller-ith-header.wzeller-ith-tab-icon-size-enabled .sapMITBFilter .sapMITBFilterIcon,
-      .wzeller-ith-header.wzeller-ith-tab-icon-size-enabled .sapMITBFilter .sapUiIcon {
-        font-size: var(--wzeller-ith-tab-icon-size) !important;
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  function isValidHexColor(value) {
-    return /^#[0-9a-fA-F]{6}$/.test(String(value || ""));
-  }
-
-  function getExistingTheme() {
-    const candidates = [window];
-    try {
-      if (window.parent && window.parent !== window) {
-        candidates.push(window.parent);
-      }
-    } catch (error) {
-      // Access to a cross-origin parent may be restricted by the browser.
-    }
-
-    for (const candidate of candidates) {
-      try {
-        if (candidate.sap && candidate.sap.ui && candidate.sap.ui.getCore) {
-          const theme = candidate.sap.ui.getCore().getConfiguration().getTheme();
-          if (theme) {
-            return theme;
-          }
-        }
-      } catch (error) {
-        // Continue with the next accessible theme source.
-      }
-    }
-
-    const classNames = [];
-    if (document.documentElement) {
-      classNames.push(document.documentElement.className || "");
-    }
-    if (document.body) {
-      classNames.push(document.body.className || "");
-    }
-
-    const match = classNames.join(" ").match(/sapUiTheme-([\w-]+)/);
-    return match ? match[1] : "";
-  }
-
-  function loadUi5() {
-    function waitForCoreInitialization() {
-      return new Promise(function (resolve) {
-        const core = window.sap.ui.getCore();
-        if (core.isInitialized()) {
-          resolve();
-        } else {
-          core.attachInit(resolve);
-        }
-      });
-    }
-
-    if (window.sap && window.sap.ui && window.sap.ui.require) {
-      return waitForCoreInitialization();
-    }
-
-    if (!window.__wzellerUi5LoadPromise) {
-      window.__wzellerUi5LoadPromise = new Promise(function (resolve, reject) {
-        const existingScript = document.getElementById("wzeller-sap-ui-bootstrap");
-        if (existingScript) {
-          if (window.sap && window.sap.ui && window.sap.ui.getCore) {
-            waitForCoreInitialization().then(resolve, reject);
-          } else {
-            existingScript.addEventListener("load", function () {
-              waitForCoreInitialization().then(resolve, reject);
-            }, { once: true });
-            existingScript.addEventListener("error", reject, { once: true });
-          }
-          return;
-        }
-
-        const bootstrap = document.createElement("script");
-        const detectedTheme = getExistingTheme();
-        bootstrap.id = "wzeller-sap-ui-bootstrap";
-        bootstrap.src = "https://ui5.sap.com/resources/sap-ui-core.js";
-        bootstrap.setAttribute("data-sap-ui-libs", "sap.m");
-        bootstrap.setAttribute("data-sap-ui-async", "true");
-        bootstrap.setAttribute("data-sap-ui-compatVersion", "edge");
-        bootstrap.setAttribute("data-sap-ui-theme", detectedTheme || "sap_horizon");
-        bootstrap.addEventListener("load", function () {
-          waitForCoreInitialization().then(resolve, reject);
-        }, { once: true });
-        bootstrap.addEventListener("error", reject, { once: true });
-        document.head.appendChild(bootstrap);
-      });
-    }
-
-    return window.__wzellerUi5LoadPromise;
-  }
-
-  function parseTabs(value) {
-    let parsed = value;
-    if (typeof value === "string") {
-      try {
-        parsed = JSON.parse(value);
-      } catch (error) {
-        return DEFAULT_TABS.map(function (tab) { return Object.assign({}, tab); });
-      }
-    }
-
-    if (!Array.isArray(parsed)) {
-      return DEFAULT_TABS.map(function (tab) { return Object.assign({}, tab); });
-    }
-
-    const seenKeys = new Set();
-    function normalizeList(list, allowChildren) {
-      const result = [];
-      list.forEach(function (item) {
-        if (!item || typeof item !== "object") {
-          return;
-        }
-
-        const label = String(item.label || "").trim();
-        let key = String(item.key || "").trim();
-        const icon = String(item.icon || "").trim();
-        if (!label || !key) {
-          return;
-        }
-
-        if (seenKeys.has(key)) {
-          const baseKey = key;
-          let suffix = 2;
-          while (seenKeys.has(baseKey + "_" + suffix)) {
-            suffix += 1;
-          }
-          key = baseKey + "_" + suffix;
-        }
-        seenKeys.add(key);
-
-        const tab = { label: label, key: key, icon: icon, items: [] };
-        if (allowChildren && Array.isArray(item.items)) {
-          tab.items = normalizeList(item.items, false);
-        }
-        result.push(tab);
-      });
-      return result;
-    }
-
-    return normalizeList(parsed, true);
-  }
-
-  function flattenTabs(tabs) {
-    const result = [];
-    tabs.forEach(function (tab) {
-      result.push(tab);
-      (tab.items || []).forEach(function (child) { result.push(child); });
-    });
-    return result;
-  }
-
-  class Ui5IconTabHeader extends HTMLElement {
-    constructor() {
-      super();
-      this._props = {
-        tabs: JSON.stringify(DEFAULT_TABS),
-        selectedKey: "tab1",
-        useTextIconColor: false,
-        tabColor: "#1D2D3E",
-        activeTabColor: "#0070F2",
-        useHeaderBackgroundColor: false,
-        headerBackgroundColor: "#FFFFFF",
-        useTabTextSize: false,
-        tabTextSize: 14,
-        useTabIconSize: false,
-        tabIconSize: 24
-      };
-      this._selectedKey = "";
-      this._control = null;
-      this._ui5LoadStarted = false;
-      this._renderPending = false;
-      this._disposed = false;
-      this._legacySelectionTargets = new WeakSet();
-
-      this.style.display = "block";
-      this.style.width = "100%";
-      this._mount = document.createElement("div");
-      this._mount.style.width = "100%";
-      this._mount.style.minHeight = "2.5rem";
-      this.appendChild(this._mount);
-    }
-
-    connectedCallback() {
-      this._disposed = false;
-      this._render();
-    }
-
-    disconnectedCallback() {
-      this._disposed = true;
-      if (this._control) {
-        this._control.destroy();
-        this._control = null;
-      }
-    }
-
-    onCustomWidgetBeforeUpdate(changedProperties) {
-      this._props = Object.assign({}, this._props, changedProperties || {});
-    }
-
-    onCustomWidgetAfterUpdate() {
-      this._render();
-    }
-
-    get useTextIconColor() {
-      return this._props.useTextIconColor === true || this._props.useTextIconColor === "true";
-    }
-
-    get tabColor() {
-      return this._props.tabColor;
-    }
-
-    set tabColor(value) {
-      this._props.tabColor = String(value || "");
-      this._applyColorOptions();
-    }
-
-    set useTextIconColor(value) {
-      this._props.useTextIconColor = value === true || value === "true";
-      this._applyColorOptions();
-    }
-
-    get activeTabColor() {
-      return this._props.activeTabColor;
-    }
-
-    set activeTabColor(value) {
-      this._props.activeTabColor = String(value || "");
-      this._applyColorOptions();
-    }
-
-    get useHeaderBackgroundColor() {
-      return this._props.useHeaderBackgroundColor === true || this._props.useHeaderBackgroundColor === "true";
-    }
-
-    set useHeaderBackgroundColor(value) {
-      this._props.useHeaderBackgroundColor = value === true || value === "true";
-      this._applyColorOptions();
-    }
-
-    get headerBackgroundColor() {
-      return this._props.headerBackgroundColor;
-    }
-
-    set headerBackgroundColor(value) {
-      this._props.headerBackgroundColor = String(value || "");
-      this._applyColorOptions();
-    }
-
-    get useTabTextSize() {
-      return this._props.useTabTextSize === true || this._props.useTabTextSize === "true";
-    }
-
-    set useTabTextSize(value) {
-      this._props.useTabTextSize = value === true || value === "true";
-      this._applySizeOptions();
-    }
-
-    get tabTextSize() {
-      return Number(this._props.tabTextSize);
-    }
-
-    set tabTextSize(value) {
-      this._props.tabTextSize = Number(value);
-      this._applySizeOptions();
-    }
-
-    get useTabIconSize() {
-      return this._props.useTabIconSize === true || this._props.useTabIconSize === "true";
-    }
-
-    set useTabIconSize(value) {
-      this._props.useTabIconSize = value === true || value === "true";
-      this._applySizeOptions();
-    }
-
-    get tabIconSize() {
-      return Number(this._props.tabIconSize);
-    }
-
-    set tabIconSize(value) {
-      this._props.tabIconSize = Number(value);
-      this._applySizeOptions();
-    }
-
-    set tabs(value) {
-      this._props.tabs = value;
-      this._render();
-    }
-
-    get tabs() {
-      return this._props.tabs;
-    }
-
-    set selectedKey(value) {
-      this._props.selectedKey = String(value == null ? "" : value);
-      this._selectedKey = this._props.selectedKey;
-      this._render();
-    }
-
-    get selectedKey() {
-      return this._props.selectedKey;
-    }
-
-    setSelectedKey(key) {
-      const normalizedKey = String(key == null ? "" : key);
-      const found = flattenTabs(parseTabs(this._props.tabs)).some(function (tab) {
-        return tab.key === normalizedKey;
-      });
-      if (!found) {
-        return false;
-      }
-
-      this._selectedKey = normalizedKey;
-      this._props.selectedKey = normalizedKey;
-      if (this._control) {
-        this._control.setSelectedKey(normalizedKey);
-      }
-      this._notifySelectedKeyChanged();
-      return true;
-    }
-
-    getSelectedKey() {
-      if (this._control) {
-        const key = this._control.getSelectedKey();
-        if (key) {
-          this._selectedKey = key;
-        }
-      }
-      return this._selectedKey;
-    }
-
-    getSelectedText() {
-      const selectedKey = this.getSelectedKey();
-      const selectedTab = flattenTabs(parseTabs(this._props.tabs)).find(function (tab) {
-        return tab.key === selectedKey;
-      });
-      return selectedTab ? selectedTab.label : "";
-    }
-
-    getActiveTab() {
-      const selectedKey = this.getSelectedKey();
-      const tabs = parseTabs(this._props.tabs);
-
-      for (const tab of tabs) {
-        if (tab.key === selectedKey) {
-          return {
-            key: tab.key,
-            label: tab.label,
-            icon: tab.icon || "",
-            parentKey: ""
-          };
-        }
-
-        for (const child of tab.items || []) {
-          if (child.key === selectedKey) {
-            return {
-              key: child.key,
-              label: child.label,
-              icon: child.icon || "",
-              parentKey: tab.key
-            };
-          }
-        }
-      }
-
-      return { key: "", label: "", icon: "", parentKey: "" };
-    }
-
-    _render() {
-      if (!this.isConnected) {
-        return;
-      }
-      if (this._ui5LoadStarted) {
-        this._renderPending = true;
-        return;
-      }
-
-      this._ui5LoadStarted = true;
-      loadUi5()
-        .then(() => {
-          if (this._disposed || !this.isConnected) {
-            this._ui5LoadStarted = false;
-            return;
-          }
-
-          window.sap.ui.require(
-            ["sap/m/IconTabHeader", "sap/m/IconTabFilter"],
-            (IconTabHeader, IconTabFilter) => {
-              if (this._disposed || !this.isConnected) {
-                this._ui5LoadStarted = false;
-                return;
-              }
-              try {
-                this._createOrUpdateControl(IconTabHeader, IconTabFilter);
-              } catch (error) {
-                console.error("[UI5 Icon Tab Header] Fehler beim Erzeugen des IconTabHeader:", error);
-                this._showLoadError();
-              } finally {
-                this._ui5LoadStarted = false;
-                if (this._renderPending) {
-                  this._renderPending = false;
-                  this._render();
-                }
-              }
-            },
-            (error) => {
-              this._ui5LoadStarted = false;
-              console.error("[UI5 Icon Tab Header] UI5-Module konnten nicht geladen werden:", error);
-              this._showLoadError();
+    function load(names) {
+        return new Promise((resolve, reject) => {
+            const start = Date.now();
+            function attempt() {
+                if (window.sap?.ui && typeof sap.ui.require === "function") {
+                    const timer = setTimeout(() => reject(new Error("SAPUI5 module timeout: " + names.join(", "))), 15000);
+                    try {
+                        sap.ui.require(names, (...mods) => { clearTimeout(timer); resolve(mods); },
+                            error => { clearTimeout(timer); reject(error); });
+                    } catch (error) { clearTimeout(timer); reject(error); }
+                } else if (Date.now() - start < 10000) {
+                    setTimeout(attempt, 100);
+                } else reject(new Error("SAPUI5 runtime unavailable"));
             }
-          );
-        })
-        .catch((error) => {
-          this._ui5LoadStarted = false;
-          console.error("[UI5 Icon Tab Header] SAPUI5 konnte nicht initialisiert werden:", error);
-          this._showLoadError();
+            attempt();
         });
     }
-
-    _createOrUpdateControl(IconTabHeader, IconTabFilter) {
-      ensureColorStyles();
-      const tabs = parseTabs(this._props.tabs);
-      const flattened = flattenTabs(tabs);
-      const preferredKey = String(this._props.selectedKey || this._selectedKey || "");
-      const selectedKey = flattened.some(function (tab) { return tab.key === preferredKey; })
-        ? preferredKey
-        : (flattened[0] ? flattened[0].key : "");
-
-      if (!this._control) {
-        this._control = new IconTabHeader({
-          select: (event) => {
-            this._selectedKey = event.getParameter("key") || "";
-            this._props.selectedKey = this._selectedKey;
-            this._notifySelectedKeyChanged();
-            this.dispatchEvent(new Event("onSelect"));
-          },
-          mode: "Inline"
-        });
-        this._control.addStyleClass("wzeller-ith-header");
-        this._control.addEventDelegate({
-          onAfterRendering: () => {
-            this._fitControlToMount();
-            this._applyColorOptions();
-            this._applySizeOptions();
-          }
-        });
-        this._control.placeAt(this._mount);
-      }
-
-      this._control.destroyItems();
-      tabs.forEach(function (tab) {
-        this._control.addItem(this._createFilter(IconTabFilter, tab));
-      }, this);
-
-      this._mount.style.width = "100%";
-      this._mount.style.boxSizing = "border-box";
-      this._applyColorOptions();
-      this._applySizeOptions();
-      this._selectedKey = selectedKey;
-      this._props.selectedKey = selectedKey;
-      if (selectedKey) {
-        this._control.setSelectedKey(selectedKey);
-      }
-      this._control.invalidate();
+    function emit(element, properties) {
+        if (Object.keys(properties).length) element.dispatchEvent(new CustomEvent("propertiesChanged", {
+            detail: { properties }
+        }));
     }
-
-    _applyColorOptions() {
-      if (!this._control) {
-        return;
-      }
-
-      const domRef = this._control.getDomRef();
-      if (!domRef) {
-        return;
-      }
-
-      const useTextIconColor = (this._props.useTextIconColor === true || this._props.useTextIconColor === "true");
-      const useTabColor = useTextIconColor &&
-        isValidHexColor(this._props.tabColor);
-      const useActiveTabColor = useTextIconColor &&
-        isValidHexColor(this._props.activeTabColor);
-      const useHeaderBackgroundColor = (this._props.useHeaderBackgroundColor === true || this._props.useHeaderBackgroundColor === "true") &&
-        isValidHexColor(this._props.headerBackgroundColor);
-
-      domRef.classList.toggle("wzeller-ith-tab-color-enabled", useTabColor);
-      domRef.classList.toggle("wzeller-ith-active-color-enabled", useActiveTabColor);
-      domRef.classList.toggle("wzeller-ith-header-background-enabled", useHeaderBackgroundColor);
-
-      if (useTabColor) {
-        domRef.style.setProperty("--wzeller-ith-tab-color", this._props.tabColor);
-      } else {
-        domRef.style.removeProperty("--wzeller-ith-tab-color");
-      }
-      if (useActiveTabColor) {
-        domRef.style.setProperty("--wzeller-ith-active-color", this._props.activeTabColor);
-      } else {
-        domRef.style.removeProperty("--wzeller-ith-active-color");
-      }
-      if (useHeaderBackgroundColor) {
-        domRef.style.setProperty("--wzeller-ith-header-background-color", this._props.headerBackgroundColor);
-      } else {
-        domRef.style.removeProperty("--wzeller-ith-header-background-color");
-      }
+    const changed = (previous, next) => Object.fromEntries(
+        Object.entries(next).filter(([key, value]) => previous[key] !== value)
+    );
+    function allowed(patch, defaults) {
+        return Object.fromEntries(Object.entries(patch || {}).filter(([key]) => owns(defaults, key)));
     }
-
-    _applySizeOptions() {
-      if (!this._control) {
-        return;
-      }
-
-      const domRef = this._control.getDomRef();
-      if (!domRef) {
-        return;
-      }
-
-      const textSize = Number(this._props.tabTextSize);
-      const iconSize = Number(this._props.tabIconSize);
-      const useTabTextSize = (this._props.useTabTextSize === true || this._props.useTabTextSize === "true") &&
-        Number.isInteger(textSize) && textSize >= 10 && textSize <= 24;
-      const useTabIconSize = (this._props.useTabIconSize === true || this._props.useTabIconSize === "true") &&
-        Number.isInteger(iconSize) && iconSize >= 12 && iconSize <= 48;
-
-      domRef.classList.toggle("wzeller-ith-tab-text-size-enabled", useTabTextSize);
-      domRef.classList.toggle("wzeller-ith-tab-icon-size-enabled", useTabIconSize);
-
-      if (useTabTextSize) {
-        domRef.style.setProperty("--wzeller-ith-tab-text-size", textSize + "px");
-      } else {
-        domRef.style.removeProperty("--wzeller-ith-tab-text-size");
-      }
-      if (useTabIconSize) {
-        domRef.style.setProperty("--wzeller-ith-tab-icon-size", iconSize + "px");
-      } else {
-        domRef.style.removeProperty("--wzeller-ith-tab-icon-size");
-      }
-    }
-
-    _createFilter(IconTabFilter, tab) {
-      const settings = {
-        text: tab.label,
-        key: tab.key
-      };
-      if (tab.icon) {
-        settings.icon = tab.icon;
-      }
-
-      const filter = new IconTabFilter(settings);
-      if (typeof filter.setInteractionMode === "function") {
-        filter.setInteractionMode("Select");
-      }
-      filter.addEventDelegate({
-        onAfterRendering: () => {
-          if (typeof filter.setInteractionMode !== "function" && filter.getItems().length > 0) {
-            this._attachLegacyParentSelection(filter);
-          }
+    function normalizeStyle(patch, defaults) {
+        const result = {};
+        for (const [key, value] of Object.entries(allowed(patch, defaults))) {
+            const fallback = defaults[key];
+            if (typeof fallback === "boolean") result[key] = bool(value);
+            else if (typeof fallback === "number") {
+                const min = key === "tabTextSize" ? 10 : key === "tabIconSize" ? 12 : 0;
+                const max = key === "borderRadius" ? 20 : key === "tabTextSize" ? 24 : key === "tabIconSize" ? 48 : 100;
+                const n = value === "" || value == null ? NaN : Number(value);
+                if (!Number.isInteger(n) || n < min || n > max) throw new Error("Invalid " + key + ": " + value);
+                result[key] = n;
+            } else if (key === "borderStyle") {
+                if (!["none", "solid", "dashed", "dotted"].includes(value)) throw new Error("Invalid border style: " + value);
+                result[key] = value;
+            } else if (/Color$/.test(key)) {
+                if (!hex(value)) throw new Error("Invalid color: " + value);
+                result[key] = string(value).trim().toUpperCase();
+            }
         }
-      });
-      (tab.items || []).forEach(function (child) {
-        filter.addItem(this._createFilter(IconTabFilter, child));
-      }, this);
-      return filter;
+        return result;
     }
-
-    _attachLegacyParentSelection(filter) {
-      const filterDom = filter.getDomRef();
-      if (!filterDom || this._legacySelectionTargets.has(filterDom)) {
-        return;
-      }
-
-      this._legacySelectionTargets.add(filterDom);
-      filterDom.addEventListener("click", (event) => {
-        if (event.target.closest(".sapMITBFilterExpandBtn, .sapMITBContentArrow")) {
-          return;
+    function register(ctor) {
+        if (!customElements.get(TAG)) customElements.define(TAG, ctor);
+    }
+    class Main extends HTMLElement {
+        constructor() {
+            super();
+            this._props = {...DEFAULTS, ...STYLE};
+            this._outer = document.createElement("div");
+            this._surface = document.createElement("div");
+            this._mount = document.createElement("div");
+            this._surface.appendChild(this._mount);
+            this._outer.appendChild(this._surface);
+            Object.assign(this._outer.style, {width:"100%", height:"100%", boxSizing:"border-box"});
+            Object.assign(this._surface.style, {width:"100%", height:"100%", boxSizing:"border-box", overflow:"auto"});
+            Object.assign(this._mount.style, {width:"100%", boxSizing:"border-box"});
+            this._epoch = 0;
+            this._control = null;
+            this._ui = null;
+            this._active = false;
         }
-
-        const key = filter.getKey();
-        if (!key || this.getSelectedKey() === key) {
-          return;
+        connectedCallback() {
+            this._active = true;
+            const epoch = ++this._epoch;
+            Object.assign(this.style, {display:"block", width:"100%", height:"100%", boxSizing:"border-box"});
+            if (!this.contains(this._outer)) this.appendChild(this._outer);
+            this._applyFrame();
+            load([...MODULES, "sap/ui/core/theming/Parameters"]).then(ui => {
+                if (!this._active || epoch !== this._epoch || !this.isConnected) return;
+                this._ui = ui;
+                const core = sap.ui.getCore?.();
+                if (typeof core?.attachThemeChanged === "function") {
+                    const callback = () => this._applyFrame();
+                    core.attachThemeChanged(callback);
+                    this._detachTheme = () => core.detachThemeChanged(callback);
+                }
+                this._mount.replaceChildren();
+                this._draw();
+            }).catch(error => {
+                report(error);
+                if (epoch === this._epoch && this._active) {
+                    this._disposeControl();
+                    this._mount.textContent = "Widget konnte nicht geladen werden.";
+                    this._mount.setAttribute("role", "alert");
+                }
+            });
         }
-
-        this._selectedKey = key;
-        this._props.selectedKey = key;
-        if (this._control) {
-          this._control.setSelectedKey(key);
+        disconnectedCallback() { this._disconnect(); }
+        onCustomWidgetDestroy() { this._disconnect(); }
+        _disconnect() {
+            this._active = false;
+            ++this._epoch;
+            if (this._detachTheme) { guard(this._detachTheme); this._detachTheme = null; }
+            this._disposeControl();
+            this._ui = null;
+            this._mount.replaceChildren();
         }
-        this._notifySelectedKeyChanged();
-        this.dispatchEvent(new Event("onSelect"));
-      });
-    }
-
-    _notifySelectedKeyChanged() {
-      this.dispatchEvent(new CustomEvent("propertiesChanged", {
-        detail: {
-          properties: {
-            selectedKey: this._selectedKey
-          }
+        _disposeControl() {
+            if (this._control) guard(() => this._control.destroy());
+            this._control = null;
         }
-      }));
+        onCustomWidgetAfterUpdate(patch) {
+            // SAP Developer Guide 14.1: never dispatch propertiesChanged from lifecycle hooks.
+            // Builder and script methods publish dependent properties in their own atomic patch.
+            guard(() => this._accept(patch || {}, false));
+        }
+        onCustomWidgetResize() { guard(() => this._applyFrame()); }
+        _accept(patch, notify) {
+            const next = {...this._props, ...normalizeStyle(patch, STYLE)};
+            this._normalize(next, allowed(patch, DEFAULTS));
+            const delta = changed(this._props, next);
+            this._props = next;
+            if (Object.keys(delta).length) this._draw();
+            if (notify) emit(this, delta);
+            return delta;
+        }
+        _set(patch) { return guard(() => this._accept(patch, true)); }
+        _draw() {
+            this._applyFrame();
+            if (!this._active || !this._ui) return;
+            try {
+                this._renderControl();
+                this._mount.removeAttribute("role");
+            } catch (error) {
+                report(error);
+                this._disposeControl();
+                this._mount.textContent = "Widget konnte nicht dargestellt werden.";
+                this._mount.setAttribute("role", "alert");
+            }
+        }
+        _applyFrame() {
+            const p = this._props;
+            const sides = ["Top","Right","Bottom","Left"];
+            for (const side of sides) {
+                this._outer.style["padding"+side] = p["margin"+side] + "px";
+                this._surface.style["padding"+side] = p["padding"+side] + "px";
+            }
+            const frame = p.borderStyle !== "none";
+            const theme = this._ui?.[this._ui.length - 1];
+            let themeColor = "var(--sapGroup_ContentBorderColor, currentColor)";
+            if (theme && typeof theme.get === "function") {
+                const candidate = theme.get("sapGroup_ContentBorderColor");
+                if (candidate) themeColor = candidate;
+            }
+            Object.assign(this._surface.style, {
+                borderStyle:frame ? p.borderStyle : "none",
+                borderWidth:frame ? p.borderWidth+"px" : "0px",
+                borderRadius:frame ? p.borderRadius+"px" : "0px",
+                borderColor:p.useBorderColor ? p.borderColor : themeColor
+            });
+        }
+        _place(control) {
+            this._mount.replaceChildren();
+            this._control = control;
+            control.placeAt(this._mount);
+        }
+        _event(name) { this.dispatchEvent(new Event(name)); }
     }
-
-    _fitControlToMount() {
-      if (!this._control) {
-        return;
-      }
-      const controlDom = this._control.getDomRef();
-      if (controlDom) {
-        controlDom.style.width = "100%";
-        controlDom.style.boxSizing = "border-box";
-        this._applyColorOptions();
-      }
+    function decodeTabs(value) {
+        const input=typeof value==="string"?JSON.parse(value):value;
+        if(!Array.isArray(input)) throw new Error("Tabs müssen eine Liste sein.");
+        const keys=new Set();
+        function parse(entries,allowChildren){
+            return entries.map(item=>{
+                if(!item||typeof item!=="object"||typeof item.key!=="string"||typeof item.label!=="string") throw new Error("Ungültige Tab-Definition.");
+                const key=item.key.trim(),label=item.label.trim(),icon=string(item.icon).trim();
+                if(!key||!label||keys.has(key))throw new Error("Tabs benötigen eine Beschriftung und einen eindeutigen, nicht leeren Key: "+key);
+                if(icon&&!/^sap-icon:\/\/[\w-]+(?:\/[\w-]+)?$/.test(icon))throw new Error("Ungültige SAP-Icon-URI: "+icon);
+                keys.add(key);
+                const children=item.items??[];
+                if(!Array.isArray(children)||(!allowChildren&&children.length))throw new Error("Nur eine Unter-Tab-Ebene ist zulässig.");
+                return {label,key,icon,items:parse(children,false)};
+            });
+        }
+        return parse(input,true);
     }
-
-    _showLoadError() {
-      this._mount.textContent = "Der SAPUI5 Icon Tab Header konnte nicht geladen werden.";
-      this._mount.setAttribute("role", "alert");
-      this._mount.style.fontFamily = "Arial, sans-serif";
-      this._mount.style.fontSize = "0.875rem";
+    function flatten(tabs) {
+        return tabs.flatMap(parent=>[{tab:parent,parentKey:"",path:parent.label},...parent.items.map(tab=>({tab,parentKey:parent.key,path:parent.label+" › "+tab.label}))]);
     }
-  }
+    function tabProps(previous,patch){
+        const p={...previous};
+        if(owns(patch,"tabs"))p.tabs=JSON.stringify(decodeTabs(patch.tabs));
+        if(owns(patch,"selectedKey"))p.selectedKey=string(patch.selectedKey);
+        const entries=flatten(decodeTabs(p.tabs));
+        if(!entries.some(i=>i.tab.key===p.selectedKey))p.selectedKey=entries[0]?.tab.key||"";
+        return p;
+    }
+    const MODULES=["sap/m/IconTabHeader","sap/m/IconTabFilter"];
+    // Individual colors and sizes are not exposed as arbitrary-value properties of IconTabHeader.
+    // These rules are scoped to this major version's controls and their per-instance CSS variables.
+    const COLORS=`
+      .wzeller-ith-0.wzeller-custom-text .sapMITBFilter .sapMITBText,
+      .wzeller-ith-0.wzeller-custom-text .sapMITBFilter .sapMITBFilterIcon,
+      .wzeller-ith-0.wzeller-custom-text .sapMITBFilter .sapUiIcon {color:var(--wzeller-ith-text) !important;}
+      .wzeller-ith-0.wzeller-custom-active .sapMITBSelected .sapMITBText,
+      .wzeller-ith-0.wzeller-custom-active .sapMITBSelected .sapMITBFilterIcon,
+      .wzeller-ith-0.wzeller-custom-active .sapMITBSelected .sapUiIcon {color:var(--wzeller-ith-active) !important;}
+      .wzeller-ith-0.wzeller-custom-active .sapMITBSelected .sapMITBContentArrow {border-bottom-color:var(--wzeller-ith-active) !important;}
+      .wzeller-ith-0.wzeller-custom-active .sapMITBSelected .sapMITBContentArrow::after {background-color:var(--wzeller-ith-active) !important;}
+      .wzeller-ith-0.wzeller-custom-bg,
+      .wzeller-ith-0.wzeller-custom-bg .sapMITHWrapper,
+      .wzeller-ith-0.wzeller-custom-bg .sapMITBHeadContainer,
+      .wzeller-ith-0.wzeller-custom-bg .sapMITBHead {background-color:var(--wzeller-ith-bg) !important;}
+      .wzeller-ith-0.wzeller-custom-text-size .sapMITBFilter .sapMITBText {font-size:var(--wzeller-ith-text-size) !important;}
+      .wzeller-ith-0.wzeller-custom-icon-size .sapMITBFilter .sapMITBFilterIcon,
+      .wzeller-ith-0.wzeller-custom-icon-size .sapMITBFilter .sapUiIcon {font-size:var(--wzeller-ith-icon-size) !important;}
+    `;
+    class IconTabHeaderWidget extends Main {
+        _normalize(next,patch) { Object.assign(next,tabProps(next,patch)); }
+        _renderControl() {
+            const p=this._props,[IconTabHeader,IconTabFilter]=this._ui;
+            this._surface.style.backgroundColor=p.useBackgroundColor?p.backgroundColor:"";
+            if(!this._colors){
+                this._colors=document.createElement("style");this._colors.textContent=COLORS;this._surface.appendChild(this._colors);
+            }
+            if(!this._control){
+                this._renderedTabs=null;
+                const c=new IconTabHeader({mode:"Inline",select:e=>guard(()=>{
+                    if(this._updating)return;
+                    const key=e.getParameter("key");
+                    if(!key||key===this._props.selectedKey||!flatten(decodeTabs(this._props.tabs)).some(i=>i.tab.key===key))return;
+                    this._set({selectedKey:key});this._event("onSelect");
+                })});
+                c.addStyleClass("wzeller-ith-0");
+                c.addEventDelegate({onAfterRendering:()=>guard(()=>this._applyColors())});
+                this._place(c);
+            }
+            const c=this._control;
+            this._updating=true;
+            try {
+                if(this._renderedTabs!==p.tabs){
+                    c.destroyItems();
+                    const make=tab=>{
+                        const filter=new IconTabFilter({key:tab.key,text:tab.label,icon:tab.icon});
+                        try{
+                            if(tab.items.length){
+                                if(typeof filter.setInteractionMode!=="function"||typeof filter.addItem!=="function") throw new Error("SAPUI5 unterstützt auswählbare Eltern-Tabs nicht.");
+                                filter.setInteractionMode("Select");
+                                for(const child of tab.items)filter.addItem(make(child));
+                            }
+                            return filter;
+                        }catch(error){filter.destroy();throw error;}
+                    };
+                    for(const tab of decodeTabs(p.tabs))c.addItem(make(tab));
+                    this._renderedTabs=p.tabs;
+                }
+                if(c.getSelectedKey()!==p.selectedKey)c.setSelectedKey(p.selectedKey);
+            }finally{this._updating=false;}
+            this._applyColors();
+        }
+        _applyColors(){
+            const dom=this._control?.getDomRef();if(!dom)return;
+            dom.style.width="100%";dom.style.boxSizing="border-box";
+            for(const [flag,key,cls,variable,suffix] of [
+                ["useTextColor","textColor","wzeller-custom-text","--wzeller-ith-text",""],
+                ["useActiveTabColor","activeTabColor","wzeller-custom-active","--wzeller-ith-active",""],
+                ["useBackgroundColor","backgroundColor","wzeller-custom-bg","--wzeller-ith-bg",""],
+                ["useTabTextSize","tabTextSize","wzeller-custom-text-size","--wzeller-ith-text-size","px"],
+                ["useTabIconSize","tabIconSize","wzeller-custom-icon-size","--wzeller-ith-icon-size","px"]
+            ]){
+                dom.classList.toggle(cls,this._props[flag]);
+                if(this._props[flag])dom.style.setProperty(variable,this._props[key]+suffix);
+                else dom.style.removeProperty(variable);
+            }
+        }
+        setSelectedKey(key){
+            if(typeof key!=="string"||!flatten(decodeTabs(this._props.tabs)).some(i=>i.tab.key===key)){
+                report(new Error("Unbekannter Tab-Key: "+key));return false;
+            }
+            this._set({selectedKey:key});return true;
+        }
+        getSelectedKey(){return this._props.selectedKey;}
+        getSelectedText(){return this.getActiveTab().label;}
+        getActiveTab(){
+            const entry=flatten(decodeTabs(this._props.tabs)).find(i=>i.tab.key===this._props.selectedKey);
+            return entry?{key:entry.tab.key,label:entry.tab.label,icon:entry.tab.icon,parentKey:entry.parentKey}:{key:"",label:"",icon:"",parentKey:""};
+        }
+    }
+    register(IconTabHeaderWidget);
 
-  if (!customElements.get(ELEMENT_TAG)) {
-    customElements.define(ELEMENT_TAG, Ui5IconTabHeader);
-  }
 })();

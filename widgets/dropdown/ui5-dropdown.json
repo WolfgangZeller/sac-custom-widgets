@@ -1,8 +1,8 @@
 {
   "id": "wzeller.ui5.dropdown",
-  "version": "26.12.1",
+  "version": "0.1.0",
   "name": "UI5 Dropdown",
-  "description": "Dropdown auf Basis des SAPUI5-Controls sap.m.Select mit gruppierbaren Einträgen und optionalen individuellen Farben.",
+  "description": "SAPUI5 Select mit gruppierbaren Einträgen, optionaler leerer Auswahl und individuellen Styling-Einstellungen.",
   "newInstancePrefix": "Dropdown",
   "vendor": "Wolfgang Zeller",
   "eula": "",
@@ -11,125 +11,249 @@
   "webcomponents": [
     {
       "kind": "main",
-      "tag": "wzeller-ui5-dropdown",
-      "url": "/ui5-dropdown.js",
-      "integrity": "sha256-7EYKUCYdUdPCvw1NE0/r3ih47H1tQat4N3GU/gyAiYs=",
-      "ignoreIntegrity": false
-    },
-    {
-      "kind": "styling",
-      "tag": "wzeller-ui5-dropdown-styling",
-      "url": "/styling-panel.js",
-      "integrity": "sha256-EGuSEG116ggJnUhOBaqU9CsBXLb+gumrYNvQFY0wSDM=",
-      "ignoreIntegrity": false
+      "tag": "wzeller-ui5-dropdown-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/dropdown/ui5-dropdown.js",
+      "integrity": "",
+      "ignoreIntegrity": true
     },
     {
       "kind": "builder",
-      "tag": "wzeller-ui5-dropdown-builder",
-      "url": "/builder-panel.js",
-      "integrity": "sha256-ofSfLV2SClkvHT5kNtqQZa1Cw2AV62/qs5yizmNGyCM=",
-      "ignoreIntegrity": false
+      "tag": "wzeller-ui5-dropdown-builder-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/dropdown/builder-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-ui5-dropdown-styling-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/dropdown/styling-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
     }
   ],
   "properties": {
     "width": {
       "type": "integer",
-      "default": 280,
-      "description": "Initiale Breite der Widget-Instanz in Pixeln."
+      "description": "Initiale Widget-Breite in Pixeln.",
+      "default": 280
+    },
+    "height": {
+      "type": "integer",
+      "description": "Initiale Widget-Höhe in Pixeln.",
+      "default": 64
     },
     "items": {
       "type": "string",
-      "description": "JSON-Array mit Eintrag-ID, Text und optionaler Gruppe.",
+      "description": "JSON-Array mit key, text und optionaler Gruppe (group).",
       "default": "[{\"key\":\"value-1\",\"text\":\"Wert 1\",\"group\":\"Gruppe 1\"},{\"key\":\"value-2\",\"text\":\"Wert 2\",\"group\":\"Gruppe 1\"},{\"key\":\"value-3\",\"text\":\"Wert 3\",\"group\":\"Gruppe 2\"}]"
     },
     "selectedKey": {
       "type": "string",
-      "description": "Key des ausgewählten Eintrags.",
+      "description": "Key des ausgewählten Eintrags, leer ohne Auswahl.",
       "default": "value-1"
     },
-    "selectedText": {
-      "type": "string",
-      "description": "Text des ausgewählten Eintrags.",
-      "default": "Wert 1"
+    "allowEmptySelection": {
+      "type": "boolean",
+      "description": "Erlaubt eine leere Auswahl.",
+      "default": false
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Aktiviert das Dropdown.",
+      "default": true
     },
     "useTextColor": {
       "type": "boolean",
-      "description": "Aktiviert eine individuelle Textfarbe.",
+      "description": "Individuelle Textfarbe aktivieren.",
       "default": false
     },
     "textColor": {
       "type": "string",
-      "description": "Individuelle Textfarbe im Format #RRGGBB.",
+      "description": "Textfarbe als HEX-Code.",
       "default": "#1D2D3E"
     },
     "useBackgroundColor": {
       "type": "boolean",
-      "description": "Aktiviert eine individuelle Hintergrundfarbe.",
+      "description": "Individuelle Hintergrundfarbe aktivieren.",
       "default": false
     },
     "backgroundColor": {
       "type": "string",
-      "description": "Individuelle Hintergrundfarbe im Format #RRGGBB.",
+      "description": "Hintergrundfarbe als HEX-Code.",
       "default": "#FFFFFF"
+    },
+    "borderStyle": {
+      "type": "string",
+      "description": "Rahmenstil der Widget-Fläche: none, solid, dashed, dotted.",
+      "default": "none"
+    },
+    "borderWidth": {
+      "type": "integer",
+      "description": "Rahmenbreite in px (0–100).",
+      "default": 1
+    },
+    "borderRadius": {
+      "type": "integer",
+      "description": "Eckenradius in px (0–20).",
+      "default": 0
+    },
+    "useBorderColor": {
+      "type": "boolean",
+      "description": "Individuelle Rahmenfarbe aktivieren.",
+      "default": false
+    },
+    "borderColor": {
+      "type": "string",
+      "description": "Rahmenfarbe als HEX-Code.",
+      "default": "#556B81"
+    },
+    "paddingLeft": {
+      "type": "integer",
+      "description": "Innenabstand links in px (0–100).",
+      "default": 8
+    },
+    "paddingTop": {
+      "type": "integer",
+      "description": "Innenabstand oben in px (0–100).",
+      "default": 8
+    },
+    "paddingRight": {
+      "type": "integer",
+      "description": "Innenabstand rechts in px (0–100).",
+      "default": 8
+    },
+    "paddingBottom": {
+      "type": "integer",
+      "description": "Innenabstand unten in px (0–100).",
+      "default": 8
+    },
+    "marginLeft": {
+      "type": "integer",
+      "description": "Außenabstand links in px (0–100).",
+      "default": 0
+    },
+    "marginTop": {
+      "type": "integer",
+      "description": "Außenabstand oben in px (0–100).",
+      "default": 0
+    },
+    "marginRight": {
+      "type": "integer",
+      "description": "Außenabstand rechts in px (0–100).",
+      "default": 0
+    },
+    "marginBottom": {
+      "type": "integer",
+      "description": "Außenabstand unten in px (0–100).",
+      "default": 0
     }
   },
   "methods": {
     "getSelectedKey": {
-      "returnType": "string",
-      "description": "Returns the key of the selected item in the dropdown.",
-      "parameters": []
+      "description": "Liefert den ausgewählten Key; leer ohne Auswahl.",
+      "returnType": "string"
     },
     "setSelectedKey": {
-      "description": "Selects an item in the dropdown.",
+      "description": "Wählt einen vorhandenen Key; leer löscht die Auswahl, falls erlaubt. Unbekannte Keys werden abgelehnt.",
       "parameters": [
         {
           "name": "key",
-          "type": "string"
+          "type": "string",
+          "description": "Wählt einen vorhandenen Key; leer löscht die Auswahl, falls erlaubt. Unbekannte Keys werden abgelehnt."
         }
       ]
     },
     "getSelectedText": {
-      "returnType": "string",
-      "description": "Returns the text of the selected item in the dropdown.",
-      "parameters": []
+      "description": "Liefert den ausgewählten Text; leer ohne Auswahl.",
+      "returnType": "string"
+    },
+    "getItems": {
+      "description": "Liefert die Einträge als unabhängige Key-/Text-/Gruppen-Datensätze.",
+      "returnType": "DropdownItem[]"
+    },
+    "setItems": {
+      "description": "Ersetzt die gesamte Liste. Keys müssen eindeutig und nicht leer sein.",
+      "parameters": [
+        {
+          "name": "items",
+          "type": "DropdownItem[]",
+          "description": "Ersetzt die gesamte Liste. Keys müssen eindeutig und nicht leer sein."
+        }
+      ]
     },
     "addItem": {
-      "description": "Adds a new item to the dropdown. If the key or the text already exists, this operation is ignored. The group parameter can be used to assign the item to a group.",
+      "description": "Fügt einen Eintrag hinzu. Gleiche Anzeigetexte sind erlaubt.",
       "parameters": [
         {
           "name": "key",
           "type": "string",
-          "description": "Unique key of the item."
+          "description": "Eindeutiger Key."
         },
         {
           "name": "text",
           "type": "string",
-          "description": "Optional text of the item."
+          "description": "Anzeigetext; leer verwendet den Key."
         },
         {
           "name": "group",
           "type": "string",
-          "description": "Optional group name."
+          "description": "Gruppe; leer ohne Gruppe."
         }
       ]
     },
     "removeItem": {
-      "description": "Removes an item from the dropdown.",
+      "description": "Entfernt einen vorhandenen Eintrag.",
       "parameters": [
         {
           "name": "key",
-          "type": "string"
+          "type": "string",
+          "description": "Entfernt einen vorhandenen Eintrag."
         }
       ]
     },
     "removeAllItems": {
-      "description": "Removes all items from the dropdown.",
-      "parameters": []
+      "description": "Entfernt alle Einträge und setzt die Auswahl zurück."
+    },
+    "getEnabled": {
+      "description": "Gibt den Aktivierungsstatus zurück.",
+      "returnType": "boolean"
+    },
+    "setEnabled": {
+      "description": "Aktiviert oder deaktiviert das Dropdown.",
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "description": "Aktiviert oder deaktiviert das Dropdown."
+        }
+      ]
     }
   },
   "events": {
-    "onSelect": {
-      "description": "Wird ausgelöst, wenn ein anderer Eintrag ausgewählt wird. Die Event-Details enthalten key und text."
+    "onChange": {
+      "description": "Wird bei einer veränderten Benutzerauswahl ausgelöst. Key und Text über die Getter auslesen."
+    }
+  },
+  "types": {
+    "DropdownItem": {
+      "description": "Ein Dropdown-Eintrag.",
+      "properties": [
+        {
+          "name": "key",
+          "type": "string",
+          "mandatory": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "mandatory": true
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "mandatory": false
+        }
+      ]
     }
   }
 }

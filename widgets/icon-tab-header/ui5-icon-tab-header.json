@@ -1,8 +1,8 @@
 {
   "id": "wzeller.ui5.icon.tab.header",
-  "version": "26.12.1",
+  "version": "0.1.0",
   "name": "UI5 Icon Tab Header",
-  "description": "SAPUI5 IconTabHeader mit im Builder konfigurierbaren Tabs und optionalen Unter-Tabs.",
+  "description": "SAPUI5 IconTabHeader mit im Builder konfigurierbaren Tabs und Unter-Tabs, ohne eigenen Content-Bereich.",
   "newInstancePrefix": "UI5IconTabHeader",
   "vendor": "Wolfgang Zeller",
   "eula": "",
@@ -11,121 +11,191 @@
   "webcomponents": [
     {
       "kind": "main",
-      "tag": "wzeller-ui5-icon-tab-header",
-      "url": "/ui5-icon-tab-header.js",
-      "integrity": "sha256-iBL/T12/KZysC3xIwzqR7YC6+t6TKJsHxukJCgMMF1o=",
-      "ignoreIntegrity": false
-    },
-    {
-      "kind": "styling",
-      "tag": "wzeller-ui5-icon-tab-header-styling",
-      "url": "/styling-panel.js",
-      "integrity": "sha256-zIKsJQP1Kcz5/xEXmw+KRjVMtMwm5R8gxJuXB2NsaBo=",
-      "ignoreIntegrity": false
+      "tag": "wzeller-ui5-icon-tab-header-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/icon-tab-header/ui5-icon-tab-header.js",
+      "integrity": "",
+      "ignoreIntegrity": true
     },
     {
       "kind": "builder",
-      "tag": "wzeller-ui5-icon-tab-header-builder",
-      "url": "/builder-panel.js",
-      "integrity": "sha256-TsI6nHpgK3ybm3dl1lE+Usrbf0n/Nd2RYVYtpEKOrqw=",
-      "ignoreIntegrity": false
+      "tag": "wzeller-ui5-icon-tab-header-builder-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/icon-tab-header/builder-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-ui5-icon-tab-header-styling-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/icon-tab-header/styling-panel.js",
+      "integrity": "",
+      "ignoreIntegrity": true
     }
   ],
   "properties": {
     "width": {
       "type": "integer",
-      "description": "Initiale Breite der Widget-Instanz in Pixeln.",
+      "description": "Initiale Widget-Breite in Pixeln.",
       "default": 600
     },
     "height": {
       "type": "integer",
-      "description": "Initiale Höhe der Widget-Instanz in Pixeln.",
-      "default": 48
+      "description": "Initiale Widget-Höhe in Pixeln.",
+      "default": 96
     },
     "tabs": {
       "type": "string",
-      "description": "JSON-Array mit Tab-Objekten (label, key, optional icon und optionale Unter-Tabs in items).",
+      "description": "JSON-Array mit label, key, icon und optionalen Unter-Tabs in items.",
       "default": "[{\"label\":\"Tab 1\",\"key\":\"tab1\",\"icon\":\"\",\"items\":[]},{\"label\":\"Tab 2\",\"key\":\"tab2\",\"icon\":\"\",\"items\":[]}]"
     },
     "selectedKey": {
       "type": "string",
-      "description": "Key des vorausgewählten Tabs oder Unter-Tabs.",
+      "description": "Key des aktiven Tabs oder Unter-Tabs.",
       "default": "tab1"
-    },
-    "useTextIconColor": {
-      "type": "boolean",
-      "description": "Aktiviert eigene Farben für Tab-Beschriftungen und -Icons, getrennt für alle Tabs und den aktiven Tab.",
-      "default": false
-    },
-    "tabColor": {
-      "type": "string",
-      "description": "Hex-Farbcode für alle Tab-Beschriftungen und -Icons (Format #RRGGBB).",
-      "default": "#1D2D3E"
-    },
-    "activeTabColor": {
-      "type": "string",
-      "description": "Hex-Farbcode für Beschriftung, Icon und Markierung des aktiven Tabs (Format #RRGGBB).",
-      "default": "#0070F2"
-    },
-    "useHeaderBackgroundColor": {
-      "type": "boolean",
-      "description": "Aktiviert eine eigene Hintergrundfarbe für den gesamten Icon Tab Header.",
-      "default": false
-    },
-    "headerBackgroundColor": {
-      "type": "string",
-      "description": "Hex-Farbcode für den Hintergrund des gesamten Icon Tab Headers (Format #RRGGBB).",
-      "default": "#FFFFFF"
     },
     "useTabTextSize": {
       "type": "boolean",
-      "description": "Aktiviert eine eigene Schriftgröße für alle Tab-Beschriftungen.",
+      "description": "Individuelle Schriftgröße aktivieren.",
       "default": false
     },
     "tabTextSize": {
       "type": "integer",
-      "description": "Schriftgröße in Pixeln für alle Tab-Beschriftungen (10 bis 24).",
+      "description": "Schriftgröße in px (10–24).",
       "default": 14
     },
     "useTabIconSize": {
       "type": "boolean",
-      "description": "Aktiviert eine eigene Icongröße für alle Tabs.",
+      "description": "Individuelle Icongröße aktivieren.",
       "default": false
     },
     "tabIconSize": {
       "type": "integer",
-      "description": "Icongröße in Pixeln für alle Tabs (12 bis 48).",
+      "description": "Icongröße in px (12–48).",
       "default": 24
+    },
+    "useTextColor": {
+      "type": "boolean",
+      "description": "Individuelle Textfarbe aktivieren.",
+      "default": false
+    },
+    "textColor": {
+      "type": "string",
+      "description": "Textfarbe als HEX-Code.",
+      "default": "#1D2D3E"
+    },
+    "useBackgroundColor": {
+      "type": "boolean",
+      "description": "Individuelle Hintergrundfarbe aktivieren.",
+      "default": false
+    },
+    "backgroundColor": {
+      "type": "string",
+      "description": "Hintergrundfarbe als HEX-Code.",
+      "default": "#FFFFFF"
+    },
+    "useActiveTabColor": {
+      "type": "boolean",
+      "description": "Individuelle Farbe für den aktiven Tab aktivieren.",
+      "default": false
+    },
+    "activeTabColor": {
+      "type": "string",
+      "description": "Farbe des aktiven Tabs als HEX-Code.",
+      "default": "#0070F2"
+    },
+    "borderStyle": {
+      "type": "string",
+      "description": "Rahmenstil der Widget-Fläche: none, solid, dashed, dotted.",
+      "default": "none"
+    },
+    "borderWidth": {
+      "type": "integer",
+      "description": "Rahmenbreite in px (0–100).",
+      "default": 1
+    },
+    "borderRadius": {
+      "type": "integer",
+      "description": "Eckenradius in px (0–20).",
+      "default": 0
+    },
+    "useBorderColor": {
+      "type": "boolean",
+      "description": "Individuelle Rahmenfarbe aktivieren.",
+      "default": false
+    },
+    "borderColor": {
+      "type": "string",
+      "description": "Rahmenfarbe als HEX-Code.",
+      "default": "#556B81"
+    },
+    "paddingLeft": {
+      "type": "integer",
+      "description": "Innenabstand links in px (0–100).",
+      "default": 8
+    },
+    "paddingTop": {
+      "type": "integer",
+      "description": "Innenabstand oben in px (0–100).",
+      "default": 8
+    },
+    "paddingRight": {
+      "type": "integer",
+      "description": "Innenabstand rechts in px (0–100).",
+      "default": 8
+    },
+    "paddingBottom": {
+      "type": "integer",
+      "description": "Innenabstand unten in px (0–100).",
+      "default": 8
+    },
+    "marginLeft": {
+      "type": "integer",
+      "description": "Außenabstand links in px (0–100).",
+      "default": 0
+    },
+    "marginTop": {
+      "type": "integer",
+      "description": "Außenabstand oben in px (0–100).",
+      "default": 0
+    },
+    "marginRight": {
+      "type": "integer",
+      "description": "Außenabstand rechts in px (0–100).",
+      "default": 0
+    },
+    "marginBottom": {
+      "type": "integer",
+      "description": "Außenabstand unten in px (0–100).",
+      "default": 0
     }
   },
   "methods": {
     "setSelectedKey": {
-      "description": "Aktiviert den Tab oder Unter-Tab mit dem angegebenen Key. Gibt true zurück, wenn der Key existiert.",
+      "description": "Aktiviert einen vorhandenen Tab oder Unter-Tab. Gibt true bei Erfolg zurück.",
       "parameters": [
         {
           "name": "key",
           "type": "string",
-          "description": "Eindeutiger Key des zu aktivierenden Tabs oder Unter-Tabs."
+          "description": "Eindeutiger Tab-Key."
         }
       ],
       "returnType": "boolean"
     },
     "getSelectedKey": {
-      "description": "Gibt den Key des aktuell aktiven Tabs oder Unter-Tabs zurück.",
+      "description": "Liefert den aktiven Key; leer ohne Auswahl.",
       "returnType": "string"
     },
     "getSelectedText": {
-      "description": "Gibt die Beschriftung des aktuell aktiven Tabs oder Unter-Tabs zurück.",
+      "description": "Liefert die Beschriftung des aktiven Tabs oder Unter-Tabs.",
       "returnType": "string"
     },
     "getActiveTab": {
-      "description": "Gibt den aktiven Tab als Objekt mit key, label, icon und parentKey zurück. Bei einem Eltern-Tab ist parentKey leer. Wenn kein Tab aktiv ist, sind alle Werte leer.",
+      "description": "Liefert key, label, icon und parentKey als unabhängiges Objekt; leer ohne Auswahl.",
       "returnType": "Object<string>"
     }
   },
   "events": {
     "onSelect": {
-      "description": "Wird ausgelöst, wenn ein Tab oder Unter-Tab ausgewählt wird. Den ausgewählten Key mit getSelectedKey() auslesen."
+      "description": "Wird bei einer veränderten Benutzerauswahl eines Tabs oder Unter-Tabs ausgelöst."
     }
   }
 }

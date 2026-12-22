@@ -1,372 +1,401 @@
 (function () {
-  "use strict";
-
-  const ELEMENT_TAG = "wzeller-ui5-icon-tab-header-styling";
-  const DEFAULTS = {
-    useTextIconColor: false,
-    tabColor: "#1D2D3E",
-    activeTabColor: "#0070F2",
-    useHeaderBackgroundColor: false,
-    headerBackgroundColor: "#FFFFFF",
-    useTabTextSize: false,
-    tabTextSize: 14,
-    useTabIconSize: false,
-    tabIconSize: 24
-  };
-  const UI5_MODULES = [
-    "sap/m/VBox", "sap/m/HBox", "sap/m/Title", "sap/m/CheckBox", "sap/m/Input",
-    "sap/m/Text", "sap/m/StepInput", "sap/ui/unified/ColorPickerPopover"
-  ];
-  const TEXT_ICON_COLOR_OPTIONS = [
-    { label: "Alle Tabs", colorProperty: "tabColor", ariaLabel: "Hex-Farbcode für alle Tab-Beschriftungen und Icons" },
-    { label: "Aktiver Tab", colorProperty: "activeTabColor", ariaLabel: "Hex-Farbcode für Beschriftung, Icon und Markierung des aktiven Tabs" }
-  ];
-  const BACKGROUND_COLOR_OPTION = {
-    label: "Hintergrund",
-    enabledProperty: "useHeaderBackgroundColor",
-    colorProperty: "headerBackgroundColor",
-    ariaLabel: "Hex-Farbcode für den Hintergrund des Icon Tab Headers"
-  };
-  const SIZE_OPTIONS = [
-    { label: "Schriftgröße der Tabs", enabledProperty: "useTabTextSize", sizeProperty: "tabTextSize", defaultValue: 14, min: 10, max: 24, ariaLabel: "Schriftgröße in Pixeln für alle Tab-Beschriftungen" },
-    { label: "Icongröße der Tabs", enabledProperty: "useTabIconSize", sizeProperty: "tabIconSize", defaultValue: 24, min: 12, max: 48, ariaLabel: "Icongröße in Pixeln für alle Tabs" }
-  ];
-
-  function toBoolean(value) {
-    return value === true || value === "true";
-  }
-
-  function isValidHexColor(value) {
-    return /^#[0-9a-fA-F]{6}$/.test(String(value || ""));
-  }
-
-  function toHexColor(value) {
-    const color = String(value || "").trim();
-    if (isValidHexColor(color)) {
-      return color.toUpperCase();
+    "use strict";
+    const TAG="wzeller-ui5-icon-tab-header-styling-0";
+    const DEFAULTS={"useTabTextSize":false,"tabTextSize":14,"useTabIconSize":false,"tabIconSize":24,"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useActiveTabColor":false,"activeTabColor":"#0070F2","borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+    const LAYOUT=[{"key":"useTabTextSize","label":"Individuelle Schriftgröße","type":"boolean"},{"key":"tabTextSize","label":"Schriftgröße","type":"number","min":10,"max":24,"visibleIf":"useTabTextSize"},{"key":"useTabIconSize","label":"Individuelle Icongröße","type":"boolean"},{"key":"tabIconSize","label":"Icongröße","type":"number","min":12,"max":48,"visibleIf":"useTabIconSize"}];
+    const SECTIONS=["text","background","spacing"];
+    const TEXT_DESCRIPTORS=[{"key":"textColor","flag":"useTextColor","label":"Text- und Iconfarbe","type":"color"},{"key":"activeTabColor","flag":"useActiveTabColor","label":"Farbe des aktiven Tabs","type":"color"}];
+    // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
+    const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    const bool = value => value === true || value === "true";
+    const string = value => String(value ?? "");
+    const hex = value => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(string(value).trim());
+    function report(error) { console.error("[" + TAG + "]", error); }
+    function guard(fn) {
+        try { return fn(); } catch (error) { report(error); }
     }
-    const rgb = color.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/i);
-    if (!rgb) {
-      return "";
+    function load(names) {
+        return new Promise((resolve, reject) => {
+            const start = Date.now();
+            function attempt() {
+                if (window.sap?.ui && typeof sap.ui.require === "function") {
+                    const timer = setTimeout(() => reject(new Error("SAPUI5 module timeout: " + names.join(", "))), 15000);
+                    try {
+                        sap.ui.require(names, (...mods) => { clearTimeout(timer); resolve(mods); },
+                            error => { clearTimeout(timer); reject(error); });
+                    } catch (error) { clearTimeout(timer); reject(error); }
+                } else if (Date.now() - start < 10000) {
+                    setTimeout(attempt, 100);
+                } else reject(new Error("SAPUI5 runtime unavailable"));
+            }
+            attempt();
+        });
     }
-    return "#" + rgb.slice(1, 4).map(function (channel) {
-      return Math.max(0, Math.min(255, Number(channel))).toString(16).padStart(2, "0");
-    }).join("").toUpperCase();
-  }
-
-  function loadUi5() {
-    function waitForUi5() {
-      return new Promise(function (resolve, reject) {
-        if (!window.sap || !window.sap.ui || !window.sap.ui.require) {
-          reject(new Error("SAPUI5 module loader is unavailable."));
-          return;
+    function emit(element, properties) {
+        if (Object.keys(properties).length) element.dispatchEvent(new CustomEvent("propertiesChanged", {
+            detail: { properties }
+        }));
+    }
+    const changed = (previous, next) => Object.fromEntries(
+        Object.entries(next).filter(([key, value]) => previous[key] !== value)
+    );
+    function allowed(patch, defaults) {
+        return Object.fromEntries(Object.entries(patch || {}).filter(([key]) => owns(defaults, key)));
+    }
+    function normalizeStyle(patch, defaults) {
+        const result = {};
+        for (const [key, value] of Object.entries(allowed(patch, defaults))) {
+            const fallback = defaults[key];
+            if (typeof fallback === "boolean") result[key] = bool(value);
+            else if (typeof fallback === "number") {
+                const min = key === "tabTextSize" ? 10 : key === "tabIconSize" ? 12 : 0;
+                const max = key === "borderRadius" ? 20 : key === "tabTextSize" ? 24 : key === "tabIconSize" ? 48 : 100;
+                const n = value === "" || value == null ? NaN : Number(value);
+                if (!Number.isInteger(n) || n < min || n > max) throw new Error("Invalid " + key + ": " + value);
+                result[key] = n;
+            } else if (key === "borderStyle") {
+                if (!["none", "solid", "dashed", "dotted"].includes(value)) throw new Error("Invalid border style: " + value);
+                result[key] = value;
+            } else if (/Color$/.test(key)) {
+                if (!hex(value)) throw new Error("Invalid color: " + value);
+                result[key] = string(value).trim().toUpperCase();
+            }
         }
-        const requireModules = function () {
-          window.sap.ui.require(UI5_MODULES, function () {
-            resolve(Array.prototype.slice.call(arguments));
-          }, reject);
-        };
-        try {
-          const libraryLoad = window.sap.ui.getCore().loadLibrary("sap.ui.unified");
-          Promise.resolve(libraryLoad).then(requireModules, reject);
-        } catch (error) {
-          reject(error);
+        return result;
+    }
+    function register(ctor) {
+        if (!customElements.get(TAG)) customElements.define(TAG, ctor);
+    }
+    class Panel extends HTMLElement {
+        constructor() {
+            super();
+            this._props = {...DEFAULTS};
+            this._pending = {};
+            this._mount = document.createElement("div");
+            this._epoch = 0;
+            this._root = null;
+            this._ui = null;
+            this._active = false;
         }
-      });
+        connectedCallback() {
+            this._active = true;
+            const epoch = ++this._epoch;
+            Object.assign(this.style, {display:"block", width:"100%", boxSizing:"border-box"});
+            if (!this.contains(this._mount)) this.appendChild(this._mount);
+            load(MODULES).then(ui => {
+                if (!this._active || !this.isConnected || epoch !== this._epoch) return;
+                this._ui = ui;
+                this._flush();
+                this._render();
+            }).catch(error => {
+                report(error);
+                if (this._active && epoch === this._epoch) {
+                    this._destroy();
+                    this._mount.textContent = "Panel konnte nicht geladen werden.";
+                    this._mount.setAttribute("role","alert");
+                }
+            });
+        }
+        disconnectedCallback() { this._disconnect(); }
+        onCustomWidgetDestroy() { this._disconnect(); }
+        _disconnect() {
+            ++this._epoch; this._active = false;
+            this._destroy(); this._ui = null;
+            this._mount.replaceChildren();
+        }
+        _destroy() {
+            if (this._root) guard(() => this._root.destroy());
+            this._root = null;
+        }
+        onCustomWidgetAfterUpdate(patch) {
+            Object.assign(this._pending, allowed(patch, DEFAULTS));
+            this._flush();
+        }
+        _queue(key, value) {
+            this._pending[key] = value;
+            if (this._scheduled) return;
+            this._scheduled = true;
+            queueMicrotask(() => { this._scheduled = false; this._flush(); });
+        }
+        _flush() {
+            const patch = this._pending; this._pending = {};
+            if (!Object.keys(patch).length) return;
+            guard(() => this._accept(patch, false));
+        }
+        _accept(patch, notify) {
+            const next = this._normalize(this._props, patch);
+            const delta = changed(this._props, next);
+            this._props = next;
+            if (Object.keys(delta).length && this._root) this._sync(delta);
+            if (notify) emit(this, delta);
+        }
+        _commit(patch) { guard(() => this._accept(patch, true)); }
+        _render() {
+            if (!this._active || !this._ui) return;
+            this._destroy();
+            this._mount.replaceChildren();
+            this._root = this._build();
+            this._root.placeAt(this._mount);
+            this._mount.removeAttribute("role");
+        }
+        _sync() { this._render(); }
+        _normalize(previous, patch) { return {...previous, ...allowed(patch, DEFAULTS)}; }
     }
-
-    if (window.sap && window.sap.ui && window.sap.ui.require) {
-      return waitForUi5();
+    function panelProperties(ctor) {
+        for (const key of Object.keys(DEFAULTS)) {
+            Object.defineProperty(ctor.prototype, key, {
+                get() { return owns(this._pending,key) ? this._pending[key] : this._props[key]; },
+                set(value) { this._queue(key, value); }
+            });
+        }
+        register(ctor);
     }
-    if (window.__wzellerUi5LoadPromise) {
-      return window.__wzellerUi5LoadPromise.then(waitForUi5);
-    }
-
-    window.__wzellerUi5LoadPromise = new Promise(function (resolve, reject) {
-      const script = document.createElement("script");
-      script.id = "wzeller-sap-ui-bootstrap";
-      script.src = "https://ui5.sap.com/resources/sap-ui-core.js";
-      script.setAttribute("data-sap-ui-libs", "sap.m,sap.ui.unified");
-      script.setAttribute("data-sap-ui-async", "true");
-      script.setAttribute("data-sap-ui-compatVersion", "edge");
-      script.setAttribute("data-sap-ui-theme", "sap_horizon");
-      script.addEventListener("load", function () {
-        const core = window.sap.ui.getCore();
-        if (core.isInitialized()) { resolve(); } else { core.attachInit(resolve); }
-      }, { once: true });
-      script.addEventListener("error", function (error) { reject(error); }, { once: true });
-      document.head.appendChild(script);
+/*
+ * SAC Custom Widgets – wiederverwendbare SAPUI5-Styling-Panel-Vorlage.
+ * Stand: 22.12.2026. In styling-panel.js innerhalb der Widget-IIFE einbetten.
+ * Konfiguration und Anschluss an SAC: 04-PANEL_TEMPLATE.md.
+ */
+const PanelTemplate = (() => {
+    "use strict";
+    const modules = [
+        "sap/m/VBox", "sap/m/HBox", "sap/m/Title", "sap/m/Label",
+        "sap/m/CheckBox", "sap/m/Input", "sap/m/Select", "sap/ui/core/Item",
+        "sap/m/Button", "sap/m/FlexItemData",
+        "sap/ui/unified/ColorPickerPopover", "sap/m/Slider"
+    ];
+    const standardDefaults = Object.freeze({
+        useTextColor: false, textColor: "#1D2D3E",
+        useBackgroundColor: false, backgroundColor: "#FFFFFF",
+        paddingLeft: 8, paddingTop: 8, paddingRight: 8, paddingBottom: 8,
+        marginLeft: 0, marginTop: 0, marginRight: 0, marginBottom: 0,
+        borderStyle: "none", borderWidth: 1, borderRadius: 0,
+        useBorderColor: false, borderColor: "#556B81"
     });
-    return window.__wzellerUi5LoadPromise.then(waitForUi5);
-  }
-
-  class Ui5IconTabHeaderStyling extends HTMLElement {
-    constructor() {
-      super();
-      this._values = Object.assign({}, DEFAULTS);
-      this._ui5 = null;
-      this._rootControl = null;
-      this._controlMap = {};
-      this._colorPickerPopovers = [];
-      this._container = document.createElement("div");
-      this._container.className = "wzeller-ith-styling";
-      this._container.style.width = "100%";
-      this._container.style.boxSizing = "border-box";
-      this._container.style.padding = "8px 12px";
-      this.style.display = "block";
-      this.appendChild(this._container);
-      this._ready = loadUi5().then((modules) => {
-        this._ui5 = {
-          VBox: modules[0], HBox: modules[1], Title: modules[2], CheckBox: modules[3],
-          Input: modules[4], Text: modules[5], StepInput: modules[6],
-          ColorPickerPopover: modules[7]
+    const standardFrame = Object.freeze([
+        {key:"borderStyle",label:"Rahmenstil",type:"select",items:[["none","Kein"],["solid","Durchgezogen"],["dashed","Gestrichelt"],["dotted","Gepunktet"]]},
+        {key:"borderWidth",label:"Rahmenbreite",type:"number",max:100},
+        {key:"borderRadius",label:"Eckenradius",type:"number",max:20,slider:true},
+        {key:"borderColor",flag:"useBorderColor",label:"Rahmenfarbe",type:"color"}
+    ]);
+    const colorPattern = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+    const validColor = value => colorPattern.test(String(value ?? "").trim());
+    const normalizedColor = value => validColor(value) ? String(value).trim().toUpperCase() : "";
+    const asBoolean = value => value === true || value === "true";
+    function normalize(key, value, defaults, layout = []) {
+        const fallback = defaults[key];
+        const descriptor = layout.find(item => item.key === key);
+        if (descriptor?.type === "select") {
+            return descriptor.items.some(([id]) => id === value) ? value : fallback;
+        }
+        if (typeof fallback === "boolean") return asBoolean(value);
+        if (typeof fallback === "number") {
+            const max = descriptor?.type === "number" ? (descriptor.max ?? 100) : 100;
+            const min = descriptor?.type === "number" ? (descriptor.min ?? 0) : 0;
+            const n = value === "" || value == null ? NaN : Number(value);
+            return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+        }
+        if (/Color$/.test(key)) return normalizedColor(value) || fallback;
+        return typeof value === "string" ? value : fallback;
+    }
+    function pickerColor(event) {
+        const raw = String(event.getParameter("hex") ?? "");
+        const hex = normalizedColor(raw.startsWith("#") ? raw : "#" + raw);
+        if (hex) return hex;
+        const source = event.getSource();
+        const rgb = String(event.getParameter("rgb") ||
+            (typeof source.getColorString === "function" ? source.getColorString() : ""));
+        const match = rgb.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+        if (!match || !match.slice(1, 4).every(v => Number(v) <= 255)) return normalizedColor(rgb);
+        const channels = match.slice(1, 4).map(Number);
+        if (match[4] !== undefined && Number(match[4]) >= 0 && Number(match[4]) < 1) {
+            channels.push(Math.round(Number(match[4]) * 255));
+        }
+        return "#" + channels.map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+    }
+    function build({ui, defaults, initial, layout = [], frame = [], sections = ["text", "background", "spacing"], textDescriptors = [{key:"textColor",flag:"useTextColor",label:"Textfarbe",type:"color"}], onChange, onError}) {
+        const [VBox,HBox,Title,Label,CheckBox,Input,Select,Item,Button,FlexItemData,ColorPickerPopover,Slider] = ui;
+        const descriptors = [...layout, ...textDescriptors, ...frame];
+        const values = {...defaults};
+        for (const key of Object.keys(defaults)) if (Object.prototype.hasOwnProperty.call(initial, key)) values[key] = normalize(key, initial[key], defaults, descriptors);
+        const syncers = [];
+        const editors = {};
+        const popovers = [];
+        // SAC already provides lateral padding around its custom-widget section.
+        const root = new VBox({width:"100%"});
+        root.addStyleClass("sapUiTinyMarginTop");
+        const guard = action => {
+            try { action(); } catch (error) { onError(error); }
         };
-        this._render();
-      }).catch((error) => {
-        console.error("[UI5 Icon Tab Header Styling] SAPUI5 controls could not be loaded.", error);
-      });
-    }
-
-    onCustomWidgetAfterUpdate(changedProperties) {
-      Object.keys(changedProperties || {}).forEach((property) => {
-        if (Object.prototype.hasOwnProperty.call(this._values, property)) {
-          if (property.indexOf("use") === 0) {
-            this._values[property] = toBoolean(changedProperties[property]);
-          } else if (property === "tabTextSize" || property === "tabIconSize") {
-            const numericValue = Number(changedProperties[property]);
-            this._values[property] = Number.isFinite(numericValue) ? numericValue : DEFAULTS[property];
-          } else {
-            this._values[property] = String(changedProperties[property] == null ? "" : changedProperties[property]);
-          }
+        function sync() { for (const update of syncers) update(); }
+        function change(patch) {
+            Object.assign(values, patch);
+            sync();
+            onChange({...patch});
         }
-      });
-      this._render();
-    }
-
-    get useTextIconColor() { return this._values.useTextIconColor; }
-    set useTextIconColor(value) { this._values.useTextIconColor = toBoolean(value); this._render(); }
-    get tabColor() { return this._values.tabColor; }
-    set tabColor(value) { this._values.tabColor = String(value == null ? "" : value); this._render(); }
-    get activeTabColor() { return this._values.activeTabColor; }
-    set activeTabColor(value) { this._values.activeTabColor = String(value == null ? "" : value); this._render(); }
-    get useHeaderBackgroundColor() { return this._values.useHeaderBackgroundColor; }
-    set useHeaderBackgroundColor(value) { this._values.useHeaderBackgroundColor = toBoolean(value); this._render(); }
-    get headerBackgroundColor() { return this._values.headerBackgroundColor; }
-    set headerBackgroundColor(value) { this._values.headerBackgroundColor = String(value == null ? "" : value); this._render(); }
-    get useTabTextSize() { return this._values.useTabTextSize; }
-    set useTabTextSize(value) { this._values.useTabTextSize = toBoolean(value); this._render(); }
-    get tabTextSize() { return this._values.tabTextSize; }
-    set tabTextSize(value) { this._values.tabTextSize = Number(value); this._render(); }
-    get useTabIconSize() { return this._values.useTabIconSize; }
-    set useTabIconSize(value) { this._values.useTabIconSize = toBoolean(value); this._render(); }
-    get tabIconSize() { return this._values.tabIconSize; }
-    set tabIconSize(value) { this._values.tabIconSize = Number(value); this._render(); }
-
-    _render() {
-      if (!this._ui5) { return; }
-      this._colorPickerPopovers.forEach(function (popover) { popover.destroy(); });
-      this._colorPickerPopovers = [];
-      if (this._rootControl) {
-        this._rootControl.destroy();
-        this._rootControl = null;
-      }
-      this._controlMap = {};
-      this._container.replaceChildren();
-      const ui5 = this._ui5;
-      const content = [new ui5.Title({ text: "Farben", level: "H5" })];
-      content.push(this._createTextIconColorSection());
-      content.push(this._createColorRow(BACKGROUND_COLOR_OPTION));
-      content.push(new ui5.Title({ text: "Größen", level: "H5" }));
-      SIZE_OPTIONS.forEach((option) => content.push(this._createSizeRow(option)));
-      this._rootControl = new ui5.VBox({ width: "100%", items: content });
-      this._rootControl.placeAt(this._container);
-      window.sap.ui.getCore().applyChanges();
-    }
-
-    _createColorRow(option) {
-      const ui5 = this._ui5;
-      const checkbox = new ui5.CheckBox({
-        text: option.label,
-        selected: this._values[option.enabledProperty],
-        width: "100%",
-        select: (event) => this._onCheckboxChange(option, event.getSource().getSelected())
-      });
-      const field = this._createColorField(option, this._values[option.enabledProperty], false);
-      const row = new ui5.VBox({ width: "100%", items: [checkbox, field] });
-      row.addStyleClass("sapUiTinyMarginTop sapUiSmallMarginBottom");
-      this._controlMap[option.colorProperty].checkbox = checkbox;
-      return row;
-    }
-
-    _createTextIconColorSection() {
-      const ui5 = this._ui5;
-      const enabled = this._values.useTextIconColor;
-      const checkbox = new ui5.CheckBox({
-        text: "Text- und Iconfarbe",
-        selected: enabled,
-        width: "100%",
-        select: (event) => this._onTextIconColorCheckboxChange(event.getSource().getSelected())
-      });
-      const fields = TEXT_ICON_COLOR_OPTIONS.map((option) => this._createColorField(option, enabled, true));
-      const section = new ui5.VBox({ width: "100%", items: [checkbox].concat(fields) });
-      section.addStyleClass("sapUiTinyMarginTop sapUiSmallMarginBottom");
-      this._controlMap.useTextIconColor = { checkbox: checkbox };
-      return section;
-    }
-
-    _createColorField(option, enabled, showLabel) {
-      const ui5 = this._ui5;
-      const input = new ui5.Input({
-        value: this._values[option.colorProperty],
-        placeholder: "#RRGGBB",
-        width: "100%",
-        maxLength: 7,
-        showValueHelp: true,
-        enabled: enabled,
-        change: (event) => this._onColorChange(option, event.getSource()),
-        valueHelpRequest: (event) => {
-          const colorPicker = this._controlMap[option.colorProperty].colorPicker;
-          this._syncColorPicker(option.colorProperty, this._values[option.colorProperty]);
-          colorPicker.openBy(event.getSource());
+        const reset = new Button({text:"Auf Standard zurücksetzen",icon:"sap-icon://reset",width:"100%",press:()=>guard(()=>{
+            popovers.forEach(p => p.close());
+            change({...defaults});
+        })});
+        reset.addStyleClass("sapUiTinyMarginBottom");
+        root.addItem(reset);
+        function field(text, control) {
+            const box = new VBox({width:"100%",items:[new Label({text,labelFor:control,wrapping:true}),control]});
+            box.addStyleClass("sapUiTinyMarginTop");
+            return box;
         }
-      });
-      input.setTooltip(option.ariaLabel);
-      const colorPicker = new ui5.ColorPickerPopover({
-        colorString: this._values[option.colorProperty],
-        displayMode: "Large",
-        change: (event) => this._onColorPickerChange(option, event, colorPicker)
-      });
-      this._colorPickerPopovers.push(colorPicker);
-      const fieldItems = [];
-      if (showLabel) {
-        const label = new ui5.Text({ text: option.label, wrapping: false });
-        label.addStyleClass("sapUiTinyMarginTop");
-        fieldItems.push(label);
-      }
-      const error = new ui5.Text({ text: "HEX: #RRGGBB", visible: false, wrapping: true });
-      error.addStyleClass("sapUiTinyMarginTop");
-      const field = new ui5.VBox({
-        width: "100%",
-        items: fieldItems.concat([input, error])
-      });
-      this._controlMap[option.colorProperty] = { input: input, error: error, colorPicker: colorPicker };
-      return field;
+        function section(title, content) {
+            if (!content.length) return;
+            const heading = new Title({text:title,level:"H3",titleStyle:"H5",width:"100%"});
+            const group = new VBox({width:"100%",items:[heading,...content]});
+            group.addStyleClass("sapUiSmallMarginTop");
+            root.addItem(group);
+        }
+        function pair(a, b) {
+            a.setWidth("48%"); b.setWidth("48%");
+            return new HBox({width:"100%",justifyContent:"SpaceBetween",alignItems:"Start",items:[a,b]});
+        }
+        function checkbox(key, text) {
+            const control = editors[key] = new CheckBox({text,selected:values[key],width:"100%",select:e=>guard(()=>change({[key]:e.getParameter("selected")}))});
+            syncers.push(()=>control.setSelected(values[key]));
+            return control;
+        }
+        function select(key, text, items) {
+            const control = editors[key] = new Select({width:"100%",selectedKey:values[key],items:items.map(([id,label])=>new Item({key:id,text:label})),change:e=>guard(()=>change({[key]:normalize(key,e.getSource().getSelectedKey(),defaults,descriptors)}))});
+            syncers.push(()=>control.setSelectedKey(values[key]));
+            return field(text,control);
+        }
+        function numberInput(key, max=100, extra={}, min=0) {
+            const control = editors[key] = new Input({type:"Number",width:"100%",value:String(values[key]),description:"px",fieldWidth:"75%",...extra,change:e=>guard(()=>{
+                const raw=String(e.getParameter("value")).trim(), n=Number(raw);
+                if (!raw || !Number.isInteger(n) || n<min || n>max) {
+                    control.setValueState("Error");control.setValueStateText("Ganze Zahl zwischen "+min+" und "+max+" eingeben.");
+                    return;
+                }
+                change({[key]:n});
+            })});
+            syncers.push(()=>{control.setValue(String(values[key]));control.setValueState("None");});
+            return control;
+        }
+        function numberField(key,text,max,min=0) { return field(text,numberInput(key,max,{},min)); }
+        function sliderField(key,text,max){
+            const input=numberInput(key,max,{width:"5.5rem",layoutData:new FlexItemData({shrinkFactor:0})});
+            input.addStyleClass("sapUiTinyMarginBegin");
+            const label=new Label({text,labelFor:input,wrapping:true});
+            const slider=editors[key+"Slider"]=new Slider({
+                min:0,max,step:1,value:values[key],width:"100%",
+                layoutData:new FlexItemData({growFactor:1,shrinkFactor:1,baseSize:"0%",minWidth:"0px"}),
+                liveChange:e=>guard(()=>{
+                    input.setValue(String(normalize(key,e.getParameter("value"),defaults,descriptors)));
+                    input.setValueState("None");
+                }),
+                change:e=>guard(()=>{
+                    change({[key]:normalize(key,e.getParameter("value"),defaults,descriptors)});
+                })
+            });
+            if(typeof slider.addAriaLabelledBy==="function")slider.addAriaLabelledBy(label);
+            syncers.push(()=>slider.setValue(values[key]));
+            const line=new HBox({width:"100%",alignItems:"Center",items:[slider,input]});
+            const group=new VBox({width:"100%",items:[label,line]});
+            group.addStyleClass("sapUiTinyMarginTop");
+            return group;
+        }
+        function colorField(flag,key,text) {
+            const input = editors[key] = new Input({width:"100%",placeholder:"Theme-Standard",showValueHelp:true,
+                layoutData:new FlexItemData({growFactor:1,shrinkFactor:1,baseSize:"0%",minWidth:"0px"}),
+                change:e=>guard(()=>{
+                    const raw=String(e.getParameter("value")??"").trim();
+                    if (!raw || raw.toLowerCase()==="theme-standard") { change({[flag]:false}); return; }
+                    const color=normalizedColor(raw);
+                    if(!color){input.setValueState("Error");input.setValueStateText("HEX-Farbcode eingeben (z. B. #FFFFFF).");return;}
+                    change({[flag]:true,[key]:color});
+                }),
+                valueHelpRequest:()=>guard(()=>{picker.setColorString(values[key]);picker.openBy(input);})
+            });
+            if(typeof input.setValueHelpIconSrc==="function")input.setValueHelpIconSrc("sap-icon://palette");
+            const picker = new ColorPickerPopover({displayMode:"Large",colorString:values[key],change:e=>guard(()=>{
+                const color=pickerColor(e);
+                if(!color)throw new Error("ColorPicker returned an invalid color");
+                change({[flag]:true,[key]:color});
+            })});
+            popovers.push(picker); input.addDependent(picker);
+            const clear = new Button({icon:"sap-icon://reset",type:"Transparent",tooltip:"Theme-Standard wiederherstellen",press:()=>guard(()=>{picker.close();change({[flag]:false});})});
+            syncers.push(()=>{
+                input.setValue(values[flag]?values[key]:"");input.setValueState("None");clear.setEnabled(values[flag]);
+                if(key==="borderColor"&&values.borderStyle==="none")picker.close();
+            });
+            const line=new HBox({width:"100%",alignItems:"Center",items:[input,clear]});
+            const group=new VBox({width:"100%",items:[new Label({text,labelFor:input,wrapping:true}),line]});
+            group.addStyleClass("sapUiTinyMarginTop");
+            return group;
+        }
+        function descriptorControl(item){
+            if(item.type==="boolean")return checkbox(item.key,item.label);
+            if(item.type==="select")return select(item.key,item.label,item.items);
+            if(item.type==="number")return item.slider?sliderField(item.key,item.label,item.max):numberField(item.key,item.label,item.max,item.min);
+            if(item.type==="color")return colorField(item.flag,item.key,item.label);
+            throw new Error("Unknown styling control type: "+item.type);
+        }
+        const layoutContent = layout.map(item=>{const control=descriptorControl(item); if(item.visibleIf)syncers.push(()=>control.setVisible(Boolean(values[item.visibleIf])));return control;});
+        section("Layout",layoutContent);
+        if(sections.includes("text"))section("Text",textDescriptors.map(descriptorControl));
+        if(sections.includes("background"))section("Hintergrund",[colorField("useBackgroundColor","backgroundColor","Hintergrundfarbe")]);
+        if(frame.length){
+            section("Rahmen",frame.map(item=>{
+                const control=descriptorControl(item);
+                if(item.key!=="borderStyle")syncers.push(()=>control.setVisible(values.borderStyle!=="none"));
+                return control;
+            }));
+        }
+        if(sections.includes("spacing")){
+            const group=(prefix,title)=>new VBox({width:"100%",items:[
+                new Label({text:title,design:"Bold"}),
+                pair(numberField(prefix+"Left","Links"),numberField(prefix+"Top","Oben")),
+                pair(numberField(prefix+"Right","Rechts"),numberField(prefix+"Bottom","Unten"))
+            ]});
+            const inner=group("padding","Innenabstand"), outer=group("margin","Außenabstand");
+            inner.addStyleClass("sapUiTinyMarginTop");
+            outer.addStyleClass("sapUiSmallMarginTop");
+            section("Rand",[inner,outer]);
+        }
+        sync();
+        return {
+            root, editors,
+            update(patch){
+                for(const key of Object.keys(defaults)) if(Object.prototype.hasOwnProperty.call(patch,key)) values[key]=normalize(key,patch[key],defaults,descriptors);
+                sync();
+            },
+            close(){popovers.forEach(p=>p.close());}
+        };
     }
+    return {modules,standardDefaults,standardFrame,normalize,build};
+})();
 
-    _createSizeRow(option) {
-      const ui5 = this._ui5;
-      const enabled = this._values[option.enabledProperty];
-      const checkbox = new ui5.CheckBox({
-        text: option.label,
-        selected: enabled,
-        width: "100%",
-        select: (event) => this._onSizeCheckboxChange(option, event.getSource().getSelected())
-      });
-      const input = new ui5.StepInput({
-        value: Number(this._values[option.sizeProperty]) || option.defaultValue,
-        min: option.min,
-        max: option.max,
-        step: 1,
-        width: "9rem",
-        enabled: enabled,
-        change: (event) => this._onSizeChange(option, event.getSource())
-      });
-      input.setTooltip(option.ariaLabel);
-      const unit = new ui5.Text({ text: "px" });
-      unit.addStyleClass("sapUiTinyMarginBegin");
-      const inputRow = new ui5.HBox({ width: "100%", alignItems: "Center", items: [input, unit] });
-      const row = new ui5.HBox({
-        width: "100%",
-        items: [new ui5.VBox({ width: "100%", items: [checkbox, inputRow] })]
-      });
-      row.addStyleClass("sapUiTinyMarginTop sapUiSmallMarginBottom");
-      this._controlMap[option.sizeProperty] = { checkbox: checkbox, input: input };
-      return row;
+    const MODULES=PanelTemplate.modules;
+    class Styling extends Panel{
+        _build(){
+            const configuration={ui:this._ui,defaults:DEFAULTS,initial:this._props,
+                layout:LAYOUT,frame:PanelTemplate.standardFrame,sections:SECTIONS,textDescriptors:TEXT_DESCRIPTORS,
+                onChange:patch=>guard(()=>{
+                    // The template emits all registered defaults on reset and pairs color/flag changes.
+                    this._props=this._normalize(this._props,patch);
+                    emit(this,Object.fromEntries(Object.keys(patch).filter(k=>owns(DEFAULTS,k)).map(k=>[k,this._props[k]])));
+                }),
+                onError:report};
+            this._panel=PanelTemplate.build(configuration);
+            return this._panel.root;
+        }
+        _normalize(previous,patch){
+            const next={...previous};
+            const descriptors=[...LAYOUT,...TEXT_DESCRIPTORS,...PanelTemplate.standardFrame];
+            for(const [key,value] of Object.entries(allowed(patch,DEFAULTS)))next[key]=PanelTemplate.normalize(key,value,DEFAULTS,descriptors);
+            return next;
+        }
+        _sync(delta){this._panel?.update(delta);}
+        _destroy(){
+            if(this._panel){guard(()=>this._panel.close());this._panel=null;}
+            super._destroy();
+        }
     }
+    panelProperties(Styling);
 
-    _onCheckboxChange(option, selected) {
-      this._values[option.enabledProperty] = selected;
-      const controls = this._controlMap[option.colorProperty];
-      controls.input.setEnabled(selected);
-      this._emitChanges({ [option.enabledProperty]: selected });
-    }
-
-    _onTextIconColorCheckboxChange(selected) {
-      this._values.useTextIconColor = selected;
-      TEXT_ICON_COLOR_OPTIONS.forEach((option) => {
-        this._controlMap[option.colorProperty].input.setEnabled(selected);
-      });
-      this._emitChanges({ useTextIconColor: selected });
-    }
-
-    _onColorChange(option, input) {
-      const color = String(input.getValue() || "").trim().toUpperCase();
-      const valid = isValidHexColor(color);
-      input.setValue(color);
-      input.setValueState(valid ? "None" : "Error");
-      input.setValueStateText(valid ? "" : "Bitte einen Hex-Farbcode im Format #RRGGBB eingeben.");
-      const error = this._controlMap[option.colorProperty].error;
-      error.setVisible(!valid);
-      if (!valid) { return; }
-      this._values[option.colorProperty] = color;
-      this._syncColorPicker(option.colorProperty, color);
-      this._emitChanges({ [option.colorProperty]: color });
-    }
-
-    _onColorPickerChange(option, event, colorPicker) {
-      const parameters = event && typeof event.getParameters === "function" ? event.getParameters() : {};
-      let selectedColor = parameters.colorString || parameters.hex || "";
-      if (!selectedColor && Number.isFinite(Number(parameters.r)) && Number.isFinite(Number(parameters.g)) && Number.isFinite(Number(parameters.b))) {
-        selectedColor = "rgb(" + Number(parameters.r) + "," + Number(parameters.g) + "," + Number(parameters.b) + ")";
-      }
-      if (!selectedColor && colorPicker && typeof colorPicker.getColorString === "function") {
-        selectedColor = colorPicker.getColorString();
-      }
-      const color = toHexColor(selectedColor);
-      if (!color) {
-        console.error("[UI5 Icon Tab Header Styling] Der SAPUI5-Farbwähler hat keinen unterstützten Farbwert geliefert.", parameters);
-        return;
-      }
-      const controls = this._controlMap[option.colorProperty];
-      controls.input.setValue(color);
-      controls.input.setValueState("None");
-      controls.input.setValueStateText("");
-      controls.error.setVisible(false);
-      this._values[option.colorProperty] = color;
-      this._syncColorPicker(option.colorProperty, color);
-      this._emitChanges({ [option.colorProperty]: color });
-    }
-
-    _syncColorPicker(colorProperty, color) {
-      const controls = this._controlMap[colorProperty];
-      const hexColor = toHexColor(color);
-      if (!controls || !hexColor) { return; }
-      controls.colorPicker.setColorString(hexColor);
-    }
-
-    _onSizeCheckboxChange(option, selected) {
-      this._values[option.enabledProperty] = selected;
-      this._controlMap[option.sizeProperty].input.setEnabled(selected);
-      this._emitChanges({ [option.enabledProperty]: selected });
-    }
-
-    _onSizeChange(option, input) {
-      const value = Number(input.getValue());
-      const valid = Number.isInteger(value) && value >= option.min && value <= option.max;
-      input.setValueState(valid ? "None" : "Error");
-      input.setValueStateText(valid ? "" : "Bitte einen ganzzahligen Wert zwischen " + option.min + " und " + option.max + " px eingeben.");
-      if (!valid) { return; }
-      this._values[option.sizeProperty] = value;
-      this._emitChanges({ [option.sizeProperty]: value });
-    }
-
-    _emitChanges(properties) {
-      this._values = Object.assign({}, this._values, properties);
-      this.dispatchEvent(new CustomEvent("propertiesChanged", { detail: { properties: properties } }));
-    }
-  }
-
-  if (!customElements.get(ELEMENT_TAG)) {
-    customElements.define(ELEMENT_TAG, Ui5IconTabHeaderStyling);
-  }
 })();

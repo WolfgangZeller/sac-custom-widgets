@@ -1,31 +1,44 @@
 # UI5 Icon Tab Header
 
-## Beschreibung
+## 1. Beschreibung
 
-Das Custom Widget stellt den SAPUI5-Control `sap.m.IconTabHeader` für SAP Analytics Cloud als eigenständige Tab-Leiste (Standalone Bar) bereit. Anders als `sap.m.IconTabBar` und dem SAC-Standard-Widget `Register` enthält es keinen Content-Bereich für die ausgewählten Tabs. Es füllt die verfügbare Breite seines Widget-Containers. Die Höhe bleibt die natürliche, vom UI5-Control und Theme bestimmte Höhe. Tabs und optionale Unter-Tabs werden im Builder-Panel konfiguriert; Beschriftung, eindeutiger Key und optionales SAPUI5-Icon werden je Tab gepflegt.
+Das Widget verwendet `sap.m.IconTabHeader` mit `sap.m.IconTabFilter` als eigenständige Tab-Leiste ohne Content-Bereich.
 
-Das Styling-Panel bietet drei optionale Farben: eine für alle Tab-Beschriftungen und Icons, eine für den aktiven Tab einschließlich Markierung und eine für den Hintergrund des gesamten Headers. Bei nicht aktivierten Optionen bleibt das SAPUI5-Theme maßgeblich.
+**Builder:** Haupt- und Unter-Tabs (eine Unterebene) mit Beschriftung, eindeutigem Key und optionaler SAP-Icon-URI; Hinzufügen, Entfernen, Verschieben innerhalb der jeweiligen Ebene und Vorauswahl. Ein leerer oder doppelter Key wird nicht gespeichert. Nach Entfernen des aktiven Tabs wird der erste verbleibende Tab gewählt. Eltern-Tabs sind neben Unter-Tabs auswählbar. Dafür benötigt die SAC-Laufzeit die native API `IconTabFilter.interactionMode = Select`.
 
-![](../img/sac-icon-tab-header.PNG)
+**Styling:** Individuelle Schriftgröße (10–24 px), Icongröße (12–48 px), Text-/Iconfarbe, separat die Farbe des aktiven Tabs einschließlich Markierung, Hintergrundfarbe, Widget-Rahmen sowie Innen- und Außenabstände. Die Größenfelder sind nur bei aktivierter individueller Größenoption sichtbar.
 
-## Methoden
+`getActiveTab()` liefert ein `Object<string>` mit `key`, `label`, `icon` und `parentKey`; bei einem Eltern-Tab ist `parentKey` leer. Ohne aktiven Tab sind alle Werte leer.
 
-| Methode               | Beschreibung                                                                                                                                                                  |
-|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `setSelectedKey(key)` | Aktiviert den Tab oder Unter-Tab mit diesem Key. Gibt `true` zurück, wenn ein entsprechender Tab existiert, sonst `false`.                                                    |
-| `getSelectedKey()`    | Gibt den Key des aktuell aktiven Tabs oder Unter-Tabs zurück.                                                                                                                 |
-| `getSelectedText()`   | Gibt die Beschriftung des aktuell aktiven Tabs oder Unter-Tabs zurück.                                                                                                        |
-| `getActiveTab()`      | Gibt ein Objekt mit `key`, `label`, `icon` und `parentKey` des aktiven Tabs zurück. Bei einem Eltern-Tab ist `parentKey` leer. Wenn kein Tab aktiv ist, sind alle Werte leer. |
+Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben können einzeln auf den Theme-Standard zurückgesetzt werden. Rahmenbreite, Eckenradius und Farbe werden nur bei aktivem Rahmenstil angezeigt. Innenabstand standardmäßig 8 px je Seite, Außenabstand 0 px.
 
-## Events
+## 2. Methoden
 
-| Event      | Beschreibung                                                                                                                                                                         |
-|------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `onSelect` | Wird bei Auswahl eines Tabs oder Unter-Tabs ausgelöst. Das SAC-Event enthält keine Parameter. Den Key und die Beschriftung über `getSelectedKey()` und `getSelectedText()` auslesen. |
+| Methode | Rückgabe | Beschreibung |
+|---|---|---|
+| `setSelectedKey(key: string)` | `boolean` | Aktiviert einen vorhandenen Tab oder Unter-Tab. Gibt true bei Erfolg zurück. |
+| `getSelectedKey()` | `string` | Liefert den aktiven Key; leer ohne Auswahl. |
+| `getSelectedText()` | `string` | Liefert die Beschriftung des aktiven Tabs oder Unter-Tabs. |
+| `getActiveTab()` | `Object<string>` | Liefert key, label, icon und parentKey als unabhängiges Objekt; leer ohne Auswahl. |
 
-## Versionshistorie
+### Beispiel
 
-| Version   | Änderung                                                                                                         |
-|-----------|------------------------------------------------------------------------------------------------------------------|
-| `26.12.0` | Completion-Version: drei optionale Farbeinstellungen, kompaktes Styling-Panel, Containerbreite und SAC-Methoden. |
-| `26.12.1` | Methode `getActiveTab()` ergänzt.                                                                                |
+```javascript
+UI5IconTabHeader_1.setSelectedKey("tab1");
+var key = UI5IconTabHeader_1.getSelectedKey();
+var activeTab = UI5IconTabHeader_1.getActiveTab();
+```
+
+## 3. Events
+
+| Event | Beschreibung |
+|---|---|
+| `onSelect` | Wird bei einer veränderten Benutzerauswahl eines Tabs oder Unter-Tabs ausgelöst. |
+
+Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor dem Anwender-Event aktualisiert und können in SAC mit den Gettern abgefragt werden.
+
+## 4. Versionshistorie
+
+| Release-Version | Datum | Entwicklungsstand | Änderungen |
+|---|---|---|---|
+| – | 22.12.2026 | 0.1.0 | Erster Entwicklungsstand nach den aktuellen Projektstandards. Noch kein produktiver Release. |

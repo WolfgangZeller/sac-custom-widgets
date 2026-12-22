@@ -1,64 +1,51 @@
-# Dropdown
+# UI5 Dropdown
 
-## Beschreibung
+## 1. Beschreibung
 
-Eigenständiges Dropdown für SAP Analytics Cloud auf Basis des SAPUI5-Controls `sap.m.Select`. Es ermöglicht die Einzelauswahl aus einer Liste mit optionalen Gruppenüberschriften. Das Widget nutzt 100 % der verfügbaren Containerbreite; die Höhe des Controls ergibt sich aus dem SAPUI5-Theme. Ein separates Label ist nicht vorhanden.
+Das Widget verwendet `sap.m.Select` mit Einzelauswahl und optionalen Gruppenüberschriften. Es enthält kein separates Label.
 
-![](../img/sac-custom-widget-dropdown.PNG)
+**Builder:** Liste mit beliebig vielen Einträgen, mit Key, Anzeigetext und optionaler Gruppe. Einträge können hinzugefügt, verschoben und entfernt werden; die Vorauswahl, die Erlaubnis einer leeren Auswahl und der Aktivierungsstatus sind konfigurierbar. Keys müssen eindeutig und nicht leer sein; gleiche Anzeigetexte sind erlaubt. Ein leerer Text verwendet den Key. Einträge werden in Reihenfolge der ersten Gruppennennung gruppiert. Ohne erlaubte Leerauswahl wird beim Entfernen des ausgewählten Eintrags der erste verbleibende Eintrag gewählt; sonst wird die Auswahl geleert. Bei leerer Liste ist die Auswahl immer leer.
 
-### Builder
+**Styling:** Text- und Hintergrundfarbe des geschlossenen Dropdowns, eigener Rahmen, Innen- und Außenabstände. Die aufgeklappte Liste übernimmt das Theme. Für Gruppen ist eine SAPUI5-Laufzeit mit nativer Unterstützung von SeparatorItem im Select erforderlich.
 
-Im Builder-Panel lassen sich Einträge hinzufügen, entfernen und verschieben sowie ID (`key`), Text (`text`) und optionale Gruppe (`group`) bearbeiten. IDs werden eindeutig gehalten. Der Builder begrenzt das manuelle Hinzufügen auf zwölf Einträge und das Entfernen auf mindestens zwei Einträge. Die Skripting-Methoden unterliegen diesen beiden Grenzen nicht. Einträge derselben Gruppe werden in der Auswahlliste zusammengefasst.
+Der benutzerdefinierte SAC-Typ `DropdownItem` enthält `key: string`, `text: string` und optional `group: string`. Die zurückgegebenen Datensätze sind unabhängig von der UI5-Control-Instanz.
 
-### Styling
+Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben können einzeln auf den Theme-Standard zurückgesetzt werden. Rahmenbreite, Eckenradius und Farbe werden nur bei aktivem Rahmenstil angezeigt. Innenabstand standardmäßig 8 px je Seite, Außenabstand 0 px.
 
-Text- und Hintergrundfarbe des geschlossenen Dropdowns können unabhängig voneinander aktiviert und über einen Color Picker oder einen HEX-Code (`#RRGGBB`) konfiguriert werden. Ohne aktivierte Farboption gelten die Theme-Farben. Die aufgeklappte Liste behält das Standarddesign.
+## 2. Methoden
 
-### Installation
+| Methode | Rückgabe | Beschreibung |
+|---|---|---|
+| `getSelectedKey()` | `string` | Liefert den ausgewählten Key; leer ohne Auswahl. |
+| `setSelectedKey(key: string)` | `void` | Wählt einen vorhandenen Key; leer löscht die Auswahl, falls erlaubt. Unbekannte Keys werden abgelehnt. |
+| `getSelectedText()` | `string` | Liefert den ausgewählten Text; leer ohne Auswahl. |
+| `getItems()` | `DropdownItem[]` | Liefert die Einträge als unabhängige Key-/Text-/Gruppen-Datensätze. |
+| `setItems(items: DropdownItem[])` | `void` | Ersetzt die gesamte Liste. Keys müssen eindeutig und nicht leer sein. |
+| `addItem(key: string, text: string, group: string)` | `void` | Fügt einen Eintrag hinzu. Gleiche Anzeigetexte sind erlaubt. |
+| `removeItem(key: string)` | `void` | Entfernt einen vorhandenen Eintrag. |
+| `removeAllItems()` | `void` | Entfernt alle Einträge und setzt die Auswahl zurück. |
+| `getEnabled()` | `boolean` | Gibt den Aktivierungsstatus zurück. |
+| `setEnabled(enabled: boolean)` | `void` | Aktiviert oder deaktiviert das Dropdown. |
 
-- SAC: `ui5-dropdown.json` hochladen.
-- Webserver bzw. Widget-Ressourcen: `ui5-dropdown.js`, `builder-panel.js`, `styling-panel.js` unverändert bereitstellen. Die relativen Pfade der JSON beibehalten.
-- Die Widget-ID unterscheidet sich von der ursprünglichen ID `ui5.dropdown`; bestehende Instanzen müssen gegebenenfalls ersetzt werden.
-- Die Integrity-Werte wurden aus den exakten JavaScript-Dateibytes berechnet. Dateien nach dem Download nicht bearbeiten oder per Copy-and-paste übertragen.
-
-## Methoden
-
-| Methode                                             | Rückgabe | Beschreibung                                                                                                                                                                                |
-|-----------------------------------------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `getSelectedKey()`                                  | `string` | Key des ausgewählten Eintrags; ohne Auswahl liefert die JavaScript-Implementierung `undefined`.                                                                                             |
-| `setSelectedKey(key: string)`                       | –        | Wählt einen vorhandenen Eintrag anhand seines Keys aus. Unbekannte Keys werden ignoriert.                                                                                                   |
-| `getSelectedText()`                                 | `string` | Text des ausgewählten Eintrags; ohne Auswahl liefert die JavaScript-Implementierung `undefined`.                                                                                            |
-| `addItem(key: string, text: string, group: string)` | –        | Fügt einen Eintrag hinzu. Leere Keys und bereits vorhandene Keys oder Texte werden ignoriert. Bei fehlendem Text wird der Key verwendet; eine leere Gruppe bedeutet keine Gruppenzuordnung. |
-| `removeItem(key: string)`                           | –        | Entfernt einen Eintrag anhand seines Keys. Unbekannte Keys werden ignoriert.                                                                                                                |
-| `removeAllItems()`                                  | –        | Entfernt sämtliche Einträge und setzt die Auswahl zurück.                                                                                                                                   |
-
-### Beispiele (SAC-Scripting)
+### Beispiel
 
 ```javascript
 Dropdown_1.addItem("de", "Deutschland", "Europa");
 Dropdown_1.setSelectedKey("de");
 var key = Dropdown_1.getSelectedKey();
 var text = Dropdown_1.getSelectedText();
-Dropdown_1.removeItem("de");
-Dropdown_1.removeAllItems();
 ```
 
-`Dropdown_1` steht stellvertretend für den tatsächlichen Instanznamen. Wird der ausgewählte Eintrag entfernt, wird der erste verbleibende Eintrag ausgewählt, sofern vorhanden.
+## 3. Events
 
-## Events
+| Event | Beschreibung |
+|---|---|
+| `onChange` | Wird bei einer veränderten Benutzerauswahl ausgelöst. Key und Text über die Getter auslesen. |
 
-| Event      | Beschreibung                                                                                                                                                                                                                                                                                       |
-|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `onSelect` | Wird bei einer durch den UI5-Change-Handler gemeldeten Benutzerauswahl ausgelöst. Die JavaScript-Event-Details enthalten `key` und `text`. In SAC können diese Werte über die Getter ausgelesen werden. Programmatische Änderungen durch `setSelectedKey()` lösen dieses Event nicht explizit aus. |
+Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor dem Anwender-Event aktualisiert und können in SAC mit den Gettern abgefragt werden.
 
-```javascript
-var key = Dropdown_1.getSelectedKey();
-var text = Dropdown_1.getSelectedText();
-```
+## 4. Versionshistorie
 
-## Versionshistorie
-
-| Version | Änderungen                                                                                                                                                                                                                                                      |
-|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 26.12.1 | Widget-ID vereinheitlicht, Hauptdatei umbenannt, Builder und Styling getrennt, Label und Label-Methoden entfernt, volle Breite und natürliche Control-Höhe, individuelle Farben, UI5-Lifecycle nach Vorbild des Icon Tab Headers, SRI-Integritätswerte gesetzt. |
-| 26.12.0 | Vorheriger bereitgestellter Stand mit kombiniertem Panel und Label.                                                                                                                                                                                             |
+| Release-Version | Datum | Entwicklungsstand | Änderungen |
+|---|---|---|---|
+| – | 22.12.2026 | 0.1.0 | Erster Entwicklungsstand nach den aktuellen Projektstandards. Noch kein produktiver Release. |

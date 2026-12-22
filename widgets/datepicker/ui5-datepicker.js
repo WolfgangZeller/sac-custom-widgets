@@ -1,605 +1,445 @@
 (function () {
     "use strict";
-    const ELEMENT_TAG = "wzeller-ui5-datepicker";
-    const DEFAULT_PROPS = {
-        dateValue: undefined,
-        secondDateValue: undefined,
-        format: "dd.MM.yyyy",
-        enablerange: false,
-        minDateValue: undefined,
-        maxDateValue: undefined,
-        useTextColor: false,
-        textColor: "#1D2D3E",
-        useBackgroundColor: false,
-        backgroundColor: "#FFFFFF"
-    };
-    const DATE_PROPERTIES = [
-        "dateValue",
-        "secondDateValue",
-        "minDateValue",
-        "maxDateValue"
-    ];
-    const VALUE_STATES = [
-        "None", "Success", "Warning", "Error", "Information"
-    ];
-    function toBoolean(value) {
-        return value === true || value === "true";
+    const TAG="wzeller-ui5-datepicker-0";
+    const DEFAULTS={"dateMode":"single","displayFormat":"dd.MM.yyyy","valueFormat":"yyyy-MM-dd","minDate":"","maxDate":"","defaultValue":"","dateValue":"","secondDateValue":"","enabled":true,"valueState":"None","valueStateText":""};
+    const STYLE={"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+    // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
+    const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    const bool = value => value === true || value === "true";
+    const string = value => String(value ?? "");
+    const hex = value => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(string(value).trim());
+    function report(error) { console.error("[" + TAG + "]", error); }
+    function guard(fn) {
+        try { return fn(); } catch (error) { report(error); }
     }
-    function isValidHexColor(value) {
-        return /^#[0-9a-fA-F]{6}$/.test(String(value || ""));
-    }
-    function normalizeDate(value) {
-        if (value === undefined || value === null || value === "") {
-            return undefined;
-        }
-        let date;
-        if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-            const parts = value.split("-").map(Number);
-            date = new Date(0);
-            date.setFullYear(parts[0], parts[1] - 1, parts[2]);
-            date.setHours(0, 0, 0, 0);
-            if (date.getFullYear() !== parts[0] ||
-                date.getMonth() !== parts[1] - 1 ||
-                date.getDate() !== parts[2]) {
-                throw new Error("Invalid date: " + value);
+    function load(names) {
+        return new Promise((resolve, reject) => {
+            const start = Date.now();
+            function attempt() {
+                if (window.sap?.ui && typeof sap.ui.require === "function") {
+                    const timer = setTimeout(() => reject(new Error("SAPUI5 module timeout: " + names.join(", "))), 15000);
+                    try {
+                        sap.ui.require(names, (...mods) => { clearTimeout(timer); resolve(mods); },
+                            error => { clearTimeout(timer); reject(error); });
+                    } catch (error) { clearTimeout(timer); reject(error); }
+                } else if (Date.now() - start < 10000) {
+                    setTimeout(attempt, 100);
+                } else reject(new Error("SAPUI5 runtime unavailable"));
             }
-        } else {
-            date = new Date(value);
-        }
-        if (Number.isNaN(date.getTime())) {
-            throw new Error("Invalid date: " + value);
-        }
-        date.setHours(0, 0, 0, 0);
-        return date;
+            attempt();
+        });
     }
-    function cloneDate(value) {
-        return value ? new Date(value.getTime()) : undefined;
-    }
-    function datesEqual(first, second) {
-        if (!first && !second) return true;
-        if (!first || !second) return false;
-        return first.getTime() === second.getTime();
-    }
-    function getExistingTheme() {
-        const candidates = [window];
-        if (window.parent && window.parent !== window) {
-            candidates.push(window.parent);
-        }
-        for (const candidate of candidates) {
-            try {
-                if (candidate.sap && candidate.sap.ui &&
-                    typeof candidate.sap.ui.getCore === "function") {
-                    const theme = candidate.sap.ui.getCore()
-                        .getConfiguration().getTheme();
-                    if (theme) return theme;
-                }
-            } catch (error) {
-                console.debug("[UI5 Datepicker] Theme source unavailable:", error);
-            }
-        }
-        const classNames = [
-            document.documentElement ? document.documentElement.className : "",
-            document.body ? document.body.className : ""
-        ];
-        const match = classNames.join(" ").match(/sapUiTheme-([\w-]+)/);
-        return match ? match[1] : "";
-    }
-    function loadUi5() {
-        function waitForCoreInitialization() {
-            return new Promise((resolve, reject) => {
-                try {
-                    const core = window.sap.ui.getCore();
-                    if (core.isInitialized()) {
-                        resolve();
-                    } else {
-                        core.attachInit(resolve);
-                    }
-                } catch (error) {
-                    reject(error);
-                }
-            });
-        }
-        if (window.sap && window.sap.ui &&
-            typeof window.sap.ui.require === "function" &&
-            typeof window.sap.ui.getCore === "function") {
-            return waitForCoreInitialization();
-        }
-        if (!window.__wzellerUi5LoadPromise) {
-            window.__wzellerUi5LoadPromise = new Promise((resolve, reject) => {
-                const existingScript = document.getElementById("wzeller-sap-ui-bootstrap");
-                const onLoad = () => {
-                    waitForCoreInitialization().then(resolve, reject);
-                };
-                const onError = () => {
-                    reject(new Error("SAPUI5 bootstrap could not be loaded."));
-                };
-                if (existingScript) {
-                    existingScript.addEventListener("load", onLoad, { once: true });
-                    existingScript.addEventListener("error", onError, { once: true });
-                    return;
-                }
-                const bootstrap = document.createElement("script");
-                bootstrap.id = "wzeller-sap-ui-bootstrap";
-                bootstrap.src = "https://ui5.sap.com/resources/sap-ui-core.js";
-                bootstrap.setAttribute("data-sap-ui-libs", "sap.m");
-                bootstrap.setAttribute("data-sap-ui-async", "true");
-                bootstrap.setAttribute("data-sap-ui-compatVersion", "edge");
-                bootstrap.setAttribute("data-sap-ui-theme", getExistingTheme() || "sap_horizon");
-                bootstrap.addEventListener("load", onLoad, { once: true });
-                bootstrap.addEventListener("error", onError, { once: true });
-                document.head.appendChild(bootstrap);
-            }).catch((error) => {
-                delete window.__wzellerUi5LoadPromise;
-                const bootstrap = document.getElementById("wzeller-sap-ui-bootstrap");
-                if (bootstrap) bootstrap.remove();
-                throw error;
-            });
-        }
-        return window.__wzellerUi5LoadPromise;
-    }
-    function loadControls() {
-        return loadUi5().then(() => new Promise((resolve, reject) => {
-            window.sap.ui.require([
-                "sap/m/DatePicker",
-                "sap/m/DateRangeSelection"
-            ], (DatePicker, DateRangeSelection) => {
-                resolve({ DatePicker, DateRangeSelection });
-            }, reject);
+    function emit(element, properties) {
+        if (Object.keys(properties).length) element.dispatchEvent(new CustomEvent("propertiesChanged", {
+            detail: { properties }
         }));
     }
-    class Ui5Datepicker extends HTMLElement {
+    const changed = (previous, next) => Object.fromEntries(
+        Object.entries(next).filter(([key, value]) => previous[key] !== value)
+    );
+    function allowed(patch, defaults) {
+        return Object.fromEntries(Object.entries(patch || {}).filter(([key]) => owns(defaults, key)));
+    }
+    function normalizeStyle(patch, defaults) {
+        const result = {};
+        for (const [key, value] of Object.entries(allowed(patch, defaults))) {
+            const fallback = defaults[key];
+            if (typeof fallback === "boolean") result[key] = bool(value);
+            else if (typeof fallback === "number") {
+                const min = key === "tabTextSize" ? 10 : key === "tabIconSize" ? 12 : 0;
+                const max = key === "borderRadius" ? 20 : key === "tabTextSize" ? 24 : key === "tabIconSize" ? 48 : 100;
+                const n = value === "" || value == null ? NaN : Number(value);
+                if (!Number.isInteger(n) || n < min || n > max) throw new Error("Invalid " + key + ": " + value);
+                result[key] = n;
+            } else if (key === "borderStyle") {
+                if (!["none", "solid", "dashed", "dotted"].includes(value)) throw new Error("Invalid border style: " + value);
+                result[key] = value;
+            } else if (/Color$/.test(key)) {
+                if (!hex(value)) throw new Error("Invalid color: " + value);
+                result[key] = string(value).trim().toUpperCase();
+            }
+        }
+        return result;
+    }
+    function register(ctor) {
+        if (!customElements.get(TAG)) customElements.define(TAG, ctor);
+    }
+    class Main extends HTMLElement {
         constructor() {
             super();
-            this._props = { ...DEFAULT_PROPS };
-            this._control = null;
-            this._modules = null;
-            this._controlMode = null;
-            this._ui5LoadStarted = false;
-            this._renderPending = false;
-            this._disposed = false;
-            this._valueState = "None";
-            this._valueStateText = "";
-            this._originalStyles = new WeakMap();
+            this._props = {...DEFAULTS, ...STYLE};
+            this._outer = document.createElement("div");
+            this._surface = document.createElement("div");
             this._mount = document.createElement("div");
-            this._mount.style.width = "100%";
+            this._surface.appendChild(this._mount);
+            this._outer.appendChild(this._surface);
+            Object.assign(this._outer.style, {width:"100%", height:"100%", boxSizing:"border-box"});
+            Object.assign(this._surface.style, {width:"100%", height:"100%", boxSizing:"border-box", overflow:"auto"});
+            Object.assign(this._mount.style, {width:"100%", boxSizing:"border-box"});
+            this._epoch = 0;
+            this._control = null;
+            this._ui = null;
+            this._active = false;
         }
-        // SAC Lifecycle
         connectedCallback() {
-            this._disposed = false;
-            this.style.display = "block";
-            this.style.width = "100%";
-            if (!this.contains(this._mount)) {
-                this.appendChild(this._mount);
-            }
-            this._render();
-        }
-        disconnectedCallback() {
-            this._disposed = true;
-            this._destroyControl();
-        }
-        onCustomWidgetDestroy() {
-            this._disposed = true;
-            this._destroyControl();
-        }
-        onCustomWidgetBeforeUpdate(changedProperties) {
-            this._updateProperties(changedProperties);
-        }
-        onCustomWidgetAfterUpdate() {
-            this._normalizeSelection();
-            this._render();
-        }
-        _updateProperties(changedProperties) {
-            const changes = changedProperties || {};
-            const nextProps = { ...this._props };
-            Object.keys(changes).forEach((property) => {
-                if (!Object.prototype.hasOwnProperty.call(DEFAULT_PROPS, property)) return;
-                try {
-                    if (DATE_PROPERTIES.includes(property)) {
-                        nextProps[property] = normalizeDate(changes[property]);
-                    } else if (typeof DEFAULT_PROPS[property] === "boolean") {
-                        nextProps[property] = toBoolean(changes[property]);
-                    } else {
-                        nextProps[property] = String(
-                            changes[property] == null
-                                ? DEFAULT_PROPS[property]
-                                : changes[property]
-                        );
-                    }
-                } catch (error) {
-                    console.error("[UI5 Datepicker] Invalid property:", property, error);
+            this._active = true;
+            const epoch = ++this._epoch;
+            Object.assign(this.style, {display:"block", width:"100%", height:"100%", boxSizing:"border-box"});
+            if (!this.contains(this._outer)) this.appendChild(this._outer);
+            this._applyFrame();
+            load([...MODULES, "sap/ui/core/theming/Parameters"]).then(ui => {
+                if (!this._active || epoch !== this._epoch || !this.isConnected) return;
+                this._ui = ui;
+                const core = sap.ui.getCore?.();
+                if (typeof core?.attachThemeChanged === "function") {
+                    const callback = () => this._applyFrame();
+                    core.attachThemeChanged(callback);
+                    this._detachTheme = () => core.detachThemeChanged(callback);
                 }
-            });
-            if (nextProps.minDateValue && nextProps.maxDateValue &&
-                nextProps.minDateValue > nextProps.maxDateValue) {
-                console.error("[UI5 Datepicker] Minimum date exceeds maximum date.");
-                nextProps.minDateValue = this._props.minDateValue;
-                nextProps.maxDateValue = this._props.maxDateValue;
-            }
-            this._props = nextProps;
-        }
-        _destroyControl() {
-            if (this._control) {
-                this._control.destroy();
-                this._control = null;
-            }
-            this._controlMode = null;
-            this._originalStyles = new WeakMap();
-        }
-        // Properties
-        get dateValue() {
-            return cloneDate(this._props.dateValue);
-        }
-        set dateValue(value) {
-            this._setProperty("dateValue", value);
-        }
-        get secondDateValue() {
-            return cloneDate(this._props.secondDateValue);
-        }
-        set secondDateValue(value) {
-            this._setProperty("secondDateValue", value);
-        }
-        get format() {
-            return this._props.format;
-        }
-        set format(value) {
-            this._setProperty("format", value);
-        }
-        get enablerange() {
-            return this._props.enablerange;
-        }
-        set enablerange(value) {
-            this._setProperty("enablerange", value);
-        }
-        get minDateValue() {
-            return cloneDate(this._props.minDateValue);
-        }
-        set minDateValue(value) {
-            this._setProperty("minDateValue", value);
-        }
-        get maxDateValue() {
-            return cloneDate(this._props.maxDateValue);
-        }
-        set maxDateValue(value) {
-            this._setProperty("maxDateValue", value);
-        }
-        get useTextColor() {
-            return this._props.useTextColor;
-        }
-        set useTextColor(value) {
-            this._setProperty("useTextColor", value);
-        }
-        get textColor() {
-            return this._props.textColor;
-        }
-        set textColor(value) {
-            this._setProperty("textColor", value);
-        }
-        get useBackgroundColor() {
-            return this._props.useBackgroundColor;
-        }
-        set useBackgroundColor(value) {
-            this._setProperty("useBackgroundColor", value);
-        }
-        get backgroundColor() {
-            return this._props.backgroundColor;
-        }
-        set backgroundColor(value) {
-            this._setProperty("backgroundColor", value);
-        }
-        _setProperty(property, value) {
-            this._updateProperties({ [property]: value });
-            this._normalizeSelection();
-            this._render();
-        }
-        // Date handling
-        _clampDate(value) {
-            if (!value) return undefined;
-            if (this._props.minDateValue && value < this._props.minDateValue) {
-                return cloneDate(this._props.minDateValue);
-            }
-            if (this._props.maxDateValue && value > this._props.maxDateValue) {
-                return cloneDate(this._props.maxDateValue);
-            }
-            return cloneDate(value);
-        }
-        _normalizeSelection() {
-            this._props.dateValue = this._clampDate(this._props.dateValue);
-            this._props.secondDateValue = this._clampDate(this._props.secondDateValue);
-            if (this._props.enablerange &&
-                this._props.dateValue && this._props.secondDateValue &&
-                this._props.secondDateValue < this._props.dateValue) {
-                this._props.secondDateValue = cloneDate(this._props.dateValue);
-            }
-        }
-        // Rendering
-        _render() {
-            if (this._disposed || !this.isConnected) return;
-            if (this._ui5LoadStarted) {
-                this._renderPending = true;
-                return;
-            }
-            if (this._modules) {
-                try {
-                    this._createOrUpdateControl();
-                } catch (error) {
-                    console.error("[UI5 Datepicker] Rendering failed:", error);
-                }
-                return;
-            }
-            this._ui5LoadStarted = true;
-            loadControls()
-                .then((modules) => {
-                    this._modules = modules;
-                    if (this._disposed || !this.isConnected) return;
-                    this._createOrUpdateControl();
-                })
-                .catch((error) => {
-                    console.error("[UI5 Datepicker] UI5 initialization failed:", error);
-                    if (this.isConnected && !this._disposed) {
-                        this._mount.textContent = "SAPUI5 Datepicker konnte nicht geladen werden.";
-                    }
-                })
-                .finally(() => {
-                    this._ui5LoadStarted = false;
-                    const pending = this._renderPending;
-                    this._renderPending = false;
-                    if (pending && this._modules &&
-                        !this._disposed && this.isConnected) {
-                        this._render();
-                    }
-                });
-        }
-        _createOrUpdateControl() {
-            this._normalizeSelection();
-            const rangeEnabled = this._props.enablerange;
-            if (!this._control || this._controlMode !== rangeEnabled) {
-                this._destroyControl();
                 this._mount.replaceChildren();
-                const Control = rangeEnabled
-                    ? this._modules.DateRangeSelection
-                    : this._modules.DatePicker;
-                this._control = new Control({
-                    width: "100%",
-                    displayFormat: this._props.format,
-                    change: this._onChange.bind(this)
-                });
-                this._controlMode = rangeEnabled;
-                this._control.addEventDelegate({
-                    onAfterRendering: () => {
-                        this._applyColorOptions();
-                    }
-                });
-                this._applyControlProperties();
-                this._control.placeAt(this._mount);
-            } else {
-                this._applyControlProperties();
-            }
-            this._applyColorOptions();
-        }
-        _applyControlProperties() {
-            if (!this._control) return;
-            const control = this._control;
-            if (control.getDisplayFormat() !== this._props.format) {
-                control.setDisplayFormat(this._props.format);
-            }
-            this._applyDateLimits();
-            if (!datesEqual(control.getDateValue(), this._props.dateValue)) {
-                control.setDateValue(cloneDate(this._props.dateValue) || null);
-            }
-            if (this._props.enablerange &&
-                typeof control.setSecondDateValue === "function") {
-                if (!datesEqual(control.getSecondDateValue(), this._props.secondDateValue)) {
-                    control.setSecondDateValue(
-                        cloneDate(this._props.secondDateValue) || null
-                    );
+                this._draw();
+            }).catch(error => {
+                report(error);
+                if (epoch === this._epoch && this._active) {
+                    this._disposeControl();
+                    this._mount.textContent = "Widget konnte nicht geladen werden.";
+                    this._mount.setAttribute("role", "alert");
                 }
-            }
-            if (!this._props.dateValue && !this._props.secondDateValue &&
-                control.getValue()) {
-                control.setValue("");
-            }
-            if (control.getValueState() !== this._valueState) {
-                control.setValueState(this._valueState);
-            }
-            if (control.getValueStateText() !== this._valueStateText) {
-                control.setValueStateText(this._valueStateText);
-            }
-        }
-        _applyDateLimits() {
-            const control = this._control;
-            const minimum = this._props.minDateValue;
-            const maximum = this._props.maxDateValue;
-            if (datesEqual(control.getMinDate(), minimum) &&
-                datesEqual(control.getMaxDate(), maximum)) return;
-            control.setMinDate(null);
-            control.setMaxDate(null);
-            if (minimum) {
-                control.setMinDate(cloneDate(minimum));
-            }
-            if (maximum) {
-                control.setMaxDate(cloneDate(maximum));
-            }
-        }
-        // Optional colors without custom stylesheet
-        _applyColorOptions() {
-            if (!this._control) return;
-            const root = this._control.getDomRef();
-            if (!root) return;
-            try {
-                const input = root.querySelector("input");
-                const wrapper = root.querySelector(".sapMInputBaseContentWrapper");
-                const icons = root.querySelectorAll(".sapMInputBaseIcon, .sapMInputBaseIcon .sapUiIcon");
-                const useTextColor =
-                    this._props.useTextColor &&
-                    isValidHexColor(this._props.textColor);
-                const useBackgroundColor =
-                    this._props.useBackgroundColor &&
-                    isValidHexColor(this._props.backgroundColor);
-                this._applyInlineStyle(
-                    input, "color", useTextColor, this._props.textColor
-                );
-                icons.forEach((icon) => {
-                    this._applyInlineStyle(
-                        icon, "color", useTextColor, this._props.textColor
-                    );
-                });
-                this._applyInlineStyle(
-                    wrapper, "background-color",
-                    useBackgroundColor, this._props.backgroundColor
-                );
-                this._applyInlineStyle(
-                    input, "background-color",
-                    useBackgroundColor, "transparent"
-                );
-                if (useBackgroundColor && !wrapper) {
-                    console.warn("[UI5 Datepicker] Content wrapper not found.");
-                }
-            } catch (error) {
-                console.error("[UI5 Datepicker] Applying color options failed:", error);
-            }
-        }
-        _applyInlineStyle(element, property, enabled, value) {
-            if (!element) return;
-            let originalStyles = this._originalStyles.get(element);
-            if (enabled) {
-                if (!originalStyles) {
-                    originalStyles = new Map();
-                    this._originalStyles.set(element, originalStyles);
-                }
-                if (!originalStyles.has(property)) {
-                    originalStyles.set(property, {
-                        value: element.style.getPropertyValue(property),
-                        priority: element.style.getPropertyPriority(property)
-                    });
-                }
-                element.style.setProperty(property, value, "important");
-            } else if (originalStyles && originalStyles.has(property)) {
-                const original = originalStyles.get(property);
-                if (original.value) {
-                    element.style.setProperty(
-                        property, original.value, original.priority
-                    );
-                } else {
-                    element.style.removeProperty(property);
-                }
-                originalStyles.delete(property);
-            }
-        }
-        // Public methods
-        clear() {
-            this._props.dateValue = undefined;
-            this._props.secondDateValue = undefined;
-            if (this._control) {
-                this._control.setValue("");
-            }
-            this._render();
-            this._notifyDateValues();
-        }
-        getDateValue() {
-            return cloneDate(this._props.dateValue);
-        }
-        setDateValue(dv) {
-            this._setProperty("dateValue", dv);
-            this._notifyDateValues();
-        }
-        getSecondDateValue() {
-            return this._props.enablerange
-                ? cloneDate(this._props.secondDateValue)
-                : undefined;
-        }
-        setSecondDateValue(dv) {
-            if (!this._props.enablerange) return;
-            this._setProperty("secondDateValue", dv);
-            this._notifyDateValues();
-        }
-        isRangeEnabled() {
-            return this._props.enablerange;
-        }
-        getMinimumDateValue() {
-            return cloneDate(this._props.minDateValue);
-        }
-        setMinimumDateValue(dv) {
-            this._setProperty("minDateValue", dv);
-            this._notifyDateLimits();
-            this._notifyDateValues();
-        }
-        clearMinimumDateValue() {
-            this.setMinimumDateValue(undefined);
-        }
-        getMaximumDateValue() {
-            return cloneDate(this._props.maxDateValue);
-        }
-        setMaximumDateValue(dv) {
-            this._setProperty("maxDateValue", dv);
-            this._notifyDateLimits();
-            this._notifyDateValues();
-        }
-        clearMaximumDateValue() {
-            this.setMaximumDateValue(undefined);
-        }
-        setState(state, stateText) {
-            const valueState = state || "None";
-            if (!VALUE_STATES.includes(valueState)) {
-                console.error("[UI5 Datepicker] Invalid ValueState:", valueState);
-                return;
-            }
-            this._valueState = valueState;
-            this._valueStateText = String(stateText || "");
-            this._render();
-        }
-        getState() {
-            return this._valueState;
-        }
-        clearState() {
-            this.setState("None", "");
-        }
-        // SAC Events
-        _onChange(event) {
-            if (!this._control) return;
-            if (event.getParameter("valid") === false) return;
-            try {
-                this._props.dateValue = normalizeDate(
-                    this._control.getDateValue()
-                );
-                if (this._props.enablerange) {
-                    this._props.secondDateValue = normalizeDate(
-                        this._control.getSecondDateValue()
-                    );
-                }
-                if (!this._props.dateValue) {
-                    this._props.secondDateValue = undefined;
-                }
-                this._normalizeSelection();
-                this._notifyDateValues();
-                this.dispatchEvent(new CustomEvent("onChange"));
-            } catch (error) {
-                console.error("[UI5 Datepicker] Date change failed:", error);
-            }
-        }
-        _notifyDateValues() {
-            this._emitProperties({
-                dateValue: cloneDate(this._props.dateValue),
-                secondDateValue: cloneDate(this._props.secondDateValue)
             });
         }
-        _notifyDateLimits() {
-            this._emitProperties({
-                minDateValue: cloneDate(this._props.minDateValue),
-                maxDateValue: cloneDate(this._props.maxDateValue)
+        disconnectedCallback() { this._disconnect(); }
+        onCustomWidgetDestroy() { this._disconnect(); }
+        _disconnect() {
+            this._active = false;
+            ++this._epoch;
+            if (this._detachTheme) { guard(this._detachTheme); this._detachTheme = null; }
+            this._disposeControl();
+            this._ui = null;
+            this._mount.replaceChildren();
+        }
+        _disposeControl() {
+            if (this._control) guard(() => this._control.destroy());
+            this._control = null;
+        }
+        onCustomWidgetAfterUpdate(patch) {
+            // SAP Developer Guide 14.1: never dispatch propertiesChanged from lifecycle hooks.
+            // Builder and script methods publish dependent properties in their own atomic patch.
+            guard(() => this._accept(patch || {}, false));
+        }
+        onCustomWidgetResize() { guard(() => this._applyFrame()); }
+        _accept(patch, notify) {
+            const next = {...this._props, ...normalizeStyle(patch, STYLE)};
+            this._normalize(next, allowed(patch, DEFAULTS));
+            const delta = changed(this._props, next);
+            this._props = next;
+            if (Object.keys(delta).length) this._draw();
+            if (notify) emit(this, delta);
+            return delta;
+        }
+        _set(patch) { return guard(() => this._accept(patch, true)); }
+        _draw() {
+            this._applyFrame();
+            if (!this._active || !this._ui) return;
+            try {
+                this._renderControl();
+                this._mount.removeAttribute("role");
+            } catch (error) {
+                report(error);
+                this._disposeControl();
+                this._mount.textContent = "Widget konnte nicht dargestellt werden.";
+                this._mount.setAttribute("role", "alert");
+            }
+        }
+        _applyFrame() {
+            const p = this._props;
+            const sides = ["Top","Right","Bottom","Left"];
+            for (const side of sides) {
+                this._outer.style["padding"+side] = p["margin"+side] + "px";
+                this._surface.style["padding"+side] = p["padding"+side] + "px";
+            }
+            const frame = p.borderStyle !== "none";
+            const theme = this._ui?.[this._ui.length - 1];
+            let themeColor = "var(--sapGroup_ContentBorderColor, currentColor)";
+            if (theme && typeof theme.get === "function") {
+                const candidate = theme.get("sapGroup_ContentBorderColor");
+                if (candidate) themeColor = candidate;
+            }
+            Object.assign(this._surface.style, {
+                borderStyle:frame ? p.borderStyle : "none",
+                borderWidth:frame ? p.borderWidth+"px" : "0px",
+                borderRadius:frame ? p.borderRadius+"px" : "0px",
+                borderColor:p.useBorderColor ? p.borderColor : themeColor
             });
         }
-        _emitProperties(properties) {
-            this.dispatchEvent(new CustomEvent("propertiesChanged", {
-                detail: { properties }
-            }));
+        _place(control) {
+            this._mount.replaceChildren();
+            this._control = control;
+            control.placeAt(this._mount);
         }
+        _event(name) { this.dispatchEvent(new Event(name)); }
     }
-    try {
-        if (!customElements.get(ELEMENT_TAG)) {
-            customElements.define(ELEMENT_TAG, Ui5Datepicker);
+    const FORMATS={"dd.MM.yyyy":["yyyy-MM-dd","dd.MM.yyyy"],"MMM, yyyy":["yyyy-MM","MM.yyyy","MMM, yyyy"],"yyyy":["yyyy"]};
+    const FORMAT_LABELS={"dd.MM.yyyy":"Datum (dd.MM.yyyy)","MMM, yyyy":"Kalendermonat/Jahr (MMM, yyyy)","yyyy":"Jahr (yyyy)"};
+    const STATES=["None","Success","Warning","Error","Information"];
+    const precision=p=>FORMATS[p.displayFormat][0].length;
+    function parseDay(value){
+        if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new Error("ISO-Datum yyyy-MM-dd erwartet: "+value);
+        const [year,month,day]=value.split("-").map(Number);
+        const date=new Date(0);date.setFullYear(year,month-1,day);date.setHours(0,0,0,0);
+        if(year<1||date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)throw new Error("Ungültiges Datum: "+value);
+        return date;
+    }
+    function dayString(date){
+        if(!date||!Number.isFinite(date.getTime()))throw new Error("Ungültiges Datum");
+        return String(date.getFullYear()).padStart(4,"0")+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+    }
+    function full(p,value){
+        if(!value)return "";
+        const len=precision(p);
+        if(typeof value!=="string"||value.length!==len)throw new Error("Ungültige Datumspräzision: "+value);
+        const date=value+(len===4?"-01-01":len===7?"-01":"");
+        parseDay(date);return date;
+    }
+    function canonicalEndpoint(p,value){
+        if(value==="")return "";
+        parseDay(value);return full(p,value.slice(0,precision(p)));
+    }
+    function inBounds(p,value){
+        if(!value)return true;
+        const len=precision(p),v=value.slice(0,len);
+        return (!p.minDate||v>=p.minDate.slice(0,len))&&(!p.maxDate||v<=p.maxDate.slice(0,len));
+    }
+    function endpointsValid(p,a,b,complete=false){
+        return inBounds(p,a)&&inBounds(p,b)&&(!a||!b||a<=b)&&
+            (p.dateMode==="range"?(!complete||Boolean(a)===Boolean(b)):!b);
+    }
+    function splitDefault(p,value) {
+        if(typeof value!=="string")throw new Error("Standardwert muss ein String sein.");
+        if(!value)return ["",""];
+        const parts=value.split("/");
+        if(parts.length!==(p.dateMode==="range"?2:1)||parts.some(v=>!v))throw new Error("Unvollständiger Standardwert");
+        const a=full(p,parts[0]),b=parts[1]?full(p,parts[1]):"";
+        if(!endpointsValid(p,a,b,true))throw new Error("Standardwert außerhalb der Grenzen oder umgekehrter Zeitraum");
+        return [a,b];
+    }
+    function joinDefault(p,a,b) {
+        if(!a)return "";
+        const v=a.slice(0,precision(p));
+        return p.dateMode==="range"?(b?v+"/"+b.slice(0,precision(p)):""):v;
+    }
+    function dateProps(previous,patch){
+        const p={...previous};
+        if(owns(patch,"dateMode")){
+            if(!["single","range"].includes(patch.dateMode))throw new Error("Ungültiger Auswahlmodus");
+            p.dateMode=patch.dateMode;
         }
-    } catch (error) {
-        console.error("[UI5 Datepicker] Registration failed:", error);
-        throw error;
+        if(owns(patch,"displayFormat")){
+            if(!owns(FORMATS,patch.displayFormat))throw new Error("Ungültiges Anzeigeformat: "+patch.displayFormat);
+            p.displayFormat=patch.displayFormat;
+        }
+        const precisionChanged=p.displayFormat!==previous.displayFormat,modeChanged=p.dateMode!==previous.dateMode;
+        if(precisionChanged){
+            p.valueFormat=FORMATS[p.displayFormat][0];p.defaultValue="";p.dateValue="";p.secondDateValue="";
+        }else if(modeChanged){
+            const [a,b]=splitDefault(previous,previous.defaultValue);
+            p.defaultValue=joinDefault(p,a,p.dateMode==="range"?(b||a):"");
+            if(p.dateMode==="range")p.secondDateValue=p.dateValue;
+            else p.secondDateValue="";
+        }
+        if(owns(patch,"valueFormat")){
+            if(!FORMATS[p.displayFormat].includes(patch.valueFormat))throw new Error("Ungültiges Wertformat: "+patch.valueFormat);
+            p.valueFormat=patch.valueFormat;
+        }
+        for(const key of ["minDate","maxDate"])if(owns(patch,key)){
+            if(patch[key]!=="")parseDay(patch[key]);
+            p[key]=patch[key];
+        }
+        if(p.minDate&&p.maxDate&&p.minDate>p.maxDate)throw new Error("Frühestes Datum liegt nach spätestem Datum.");
+        const boundsChanged=p.minDate!==previous.minDate||p.maxDate!==previous.maxDate;
+        if(boundsChanged){
+            // Preserve only still-valid values, including tentative endpoints.
+            if(!endpointsValid(p,p.dateValue,p.secondDateValue)){p.dateValue="";p.secondDateValue="";}
+            if(p.defaultValue){
+                const parts=p.defaultValue.split("/");
+                const a=full(p,parts[0]),b=parts[1]?full(p,parts[1]):"";
+                if(!endpointsValid(p,a,b,true))p.defaultValue="";
+            }
+        }
+        if(owns(patch,"defaultValue")){
+            const [a,b]=splitDefault(p,patch.defaultValue);
+            if(p.defaultValue!==patch.defaultValue){
+                p.defaultValue=patch.defaultValue;p.dateValue=a;p.secondDateValue=b;
+            }
+        }
+        for(const key of ["dateValue","secondDateValue"])if(owns(patch,key))p[key]=canonicalEndpoint(p,patch[key]);
+        if(p.dateMode==="single"&&p.secondDateValue)throw new Error("Enddatum nur bei Zeitraum-Auswahl zulässig.");
+        if(!endpointsValid(p,p.dateValue,p.secondDateValue))throw new Error("Datum außerhalb der Grenzen oder umgekehrter Zeitraum.");
+        if(owns(patch,"enabled"))p.enabled=bool(patch.enabled);
+        if(owns(patch,"valueState")){
+            if(!STATES.includes(patch.valueState))throw new Error("Ungültiger ValueState: "+patch.valueState);
+            p.valueState=patch.valueState;
+        }
+        if(owns(patch,"valueStateText"))p.valueStateText=string(patch.valueStateText);
+        return p;
     }
+    function boundDate(p,value,upper){
+        if(!value)return null;
+        const d=parseDay(value);
+        if(precision(p)===7){
+            if(upper)d.setMonth(d.getMonth()+1,0);else d.setDate(1);
+        }else if(precision(p)===4)d.setMonth(upper?11:0,upper?31:1);
+        return d;
+    }
+    function toDate(value){return value?parseDay(value):null;}
+    function setDates(control,range,a,b){
+        if(range){
+            control.setSecondDateValue(null);control.setDateValue(null);
+            if(a)control.setDateValue(toDate(a));if(b)control.setSecondDateValue(toDate(b));
+        }else control.setDateValue(toDate(a));
+    }
+    function pickDates(control,p){
+        if(!control.getValue())return ["",""];
+        const a=control.getDateValue(),b=p.dateMode==="range"?control.getSecondDateValue():null;
+        return [a?canonicalEndpoint(p,dayString(a)):"",b?canonicalEndpoint(p,dayString(b)):""];
+    }
+    const MODULES=["sap/m/DatePicker","sap/m/DateRangeSelection","sap/ui/core/format/DateFormat"];
+    // The closed input's arbitrary text/background colors require narrow, instance-scoped
+    // CSS rules. Native calendar popup stays entirely theme-controlled.
+    const COLORS=`
+      .wzeller-date-0.wzeller-custom-text input,
+      .wzeller-date-0.wzeller-custom-text .sapMInputBaseIcon {color:var(--wzeller-date-text) !important;}
+      .wzeller-date-0.wzeller-custom-bg .sapMInputBaseContentWrapper {background-color:var(--wzeller-date-bg) !important; background-image:none !important;}
+      .wzeller-date-0.wzeller-custom-bg input {background-color:transparent !important;}
+    `;
+    class DatepickerWidget extends Main {
+        _normalize(next,patch){
+            const previous=this._props,p=dateProps(next,patch);
+            if(["dateValue","secondDateValue","dateMode","displayFormat","minDate","maxDate","defaultValue"].some(k=>previous[k]!==p[k]))this._inputInvalid=false;
+            Object.assign(next,p);
+        }
+        _renderControl(){
+            const p=this._props,range=p.dateMode==="range",[DatePicker,DateRangeSelection]=this._ui;
+            const config=JSON.stringify([p.dateMode,p.displayFormat,p.valueFormat,p.minDate,p.maxDate]);
+            if(!this._colors){
+                this._colors=document.createElement("style");this._colors.textContent=COLORS;this._surface.appendChild(this._colors);
+            }
+            if(!this._control||this._controlConfig!==config){
+                this._disposeControl();this._renderedValue=null;
+                const settings={width:"100%",displayFormat:p.displayFormat,change:e=>guard(()=>this._onChange(e)),enabled:p.enabled};
+                if(!range)settings.valueFormat=p.valueFormat;
+                if(p.minDate)settings.minDate=boundDate(p,p.minDate,false);
+                if(p.maxDate)settings.maxDate=boundDate(p,p.maxDate,true);
+                const c=new (range?DateRangeSelection:DatePicker)(settings);
+                if(range)c.setDelimiter("–");
+                c.addStyleClass("wzeller-date-0");
+                c.addEventDelegate({onAfterRendering:()=>guard(()=>this._applyColors())});
+                this._place(c);
+                this._controlConfig=config;
+            }
+            const c=this._control;
+            c.setEnabled(p.enabled);
+            const value=JSON.stringify([p.dateValue,p.secondDateValue]);
+            if(value!==this._renderedValue){
+                setDates(c,range,p.dateValue,p.secondDateValue);
+                this._renderedValue=value;
+            }
+            this._applyState();this._applyColors();
+        }
+        _applyColors(){
+            const dom=this._control?.getDomRef();if(!dom)return;
+            for(const [flag,key,cls,variable] of [
+                ["useTextColor","textColor","wzeller-custom-text","--wzeller-date-text"],
+                ["useBackgroundColor","backgroundColor","wzeller-custom-bg","--wzeller-date-bg"]
+            ]){
+                dom.classList.toggle(cls,this._props[flag]);
+                if(this._props[flag])dom.style.setProperty(variable,this._props[key]);else dom.style.removeProperty(variable);
+            }
+        }
+        _applyState(){
+            if(!this._control)return;
+            const p=this._props,partial=p.dateMode==="range"&&Boolean(p.dateValue)!==Boolean(p.secondDateValue);
+            this._control.setValueState(this._inputInvalid||partial?"Error":p.valueState);
+            this._control.setValueStateText(this._inputInvalid?"Ungültiges Datum bzw. ungültiger Datumsbereich":partial?"Unvollständiger Datumsbereich":p.valueStateText);
+        }
+        _onChange(event){
+            const c=event.getSource(),p=this._props;
+            try{
+                if(c.getValue()&&event.getParameter("valid")!==true)throw new Error("Ungültige Datumseingabe.");
+                const [a,b]=pickDates(c,p);
+                if(!endpointsValid(p,a,b,true))throw new Error("Ungültiger oder unvollständiger Datumsbereich.");
+                this._inputInvalid=false;
+                const delta=this._accept({dateValue:a,secondDateValue:b},true);
+                this._applyState();
+                if(owns(delta,"dateValue")||owns(delta,"secondDateValue"))this._event("onChange");
+            }catch(error){report(error);this._inputInvalid=true;this._applyState();}
+        }
+        _format(value){
+            if(!value)return "";
+            const p=this._props,canonical=FORMATS[p.displayFormat][0];
+            if(p.valueFormat===canonical)return value.slice(0,precision(p));
+            const DateFormat=this._ui?.[2];
+            if(!DateFormat)throw new Error("SAPUI5 DateFormat noch nicht geladen.");
+            return DateFormat.getDateInstance({pattern:p.valueFormat,strictParsing:true,calendarType:"Gregorian"}).format(parseDay(value));
+        }
+        _parse(value){
+            const p=this._props,canonical=FORMATS[p.displayFormat][0];
+            if(p.valueFormat===canonical)return full(p,value);
+            const DateFormat=this._ui?.[2];
+            if(!DateFormat)throw new Error("SAPUI5 DateFormat noch nicht geladen.");
+            const formatter=DateFormat.getDateInstance({pattern:p.valueFormat,strictParsing:true,calendarType:"Gregorian"});
+            const date=formatter.parse(value);
+            if(!date||formatter.format(date)!==value)throw new Error("Ungültiges Wertformat: "+value);
+            return canonicalEndpoint(p,dayString(date));
+        }
+        _setDates(patch) {
+            guard(()=>{
+                // Validate first; even re-applying the same valid value clears an invalid input draft.
+                dateProps(this._props,patch);
+                this._inputInvalid=false;this._renderedValue=null;
+                this._accept(patch,true);
+                this._draw();
+            });
+        }
+        getValue(){
+            const p=this._props;
+            if(p.dateMode==="range"&&(!p.dateValue||!p.secondDateValue))return "";
+            try{return p.dateMode==="range"?this._format(p.dateValue)+"/"+this._format(p.secondDateValue):this._format(p.dateValue);}
+            catch(error){report(error);return "";}
+        }
+        setValue(value){
+            guard(()=>{
+                if(typeof value!=="string")throw new Error("Datumswert muss ein String sein.");
+                if(!value){this.clear();return;}
+                const parts=value.split("/");
+                if(parts.length!==(this._props.dateMode==="range"?2:1)||parts.some(v=>!v))throw new Error("Ungültiger Datumswert oder Zeitraum");
+                this._setDates({dateValue:this._parse(parts[0]),secondDateValue:parts[1]?this._parse(parts[1]):""});
+            });
+        }
+        getDateValue(){return this._props.dateValue;}
+        setDateValue(dateValue){this._setDates({dateValue});}
+        getSecondDateValue(){return this._props.dateMode==="range"?this._props.secondDateValue:"";}
+        setSecondDateValue(secondDateValue){
+            if(this._props.dateMode!=="range"){report(new Error("Enddatum nur bei Zeitraum-Auswahl zulässig."));return;}
+            this._setDates({secondDateValue});
+        }
+        getDisplayFormat(){return this._props.displayFormat;}
+        setDisplayFormat(displayFormat){this._set({displayFormat});}
+        getValueFormat(){return this._props.valueFormat;}
+        setValueFormat(valueFormat){this._set({valueFormat});}
+        getMinDate(){return this._props.minDate;}
+        setMinDate(minDate){this._set({minDate});}
+        getMaxDate(){return this._props.maxDate;}
+        setMaxDate(maxDate){this._set({maxDate});}
+        isRangeEnabled(){return this._props.dateMode==="range";}
+        getEnabled(){return this._props.enabled;}
+        setEnabled(enabled){this._set({enabled});}
+        clear(){this._setDates({dateValue:"",secondDateValue:""});}
+        getValueState(){return this._props.valueState;}
+        setValueState(valueState){this._set({valueState});}
+        getValueStateText(){return this._props.valueStateText;}
+        setValueStateText(valueStateText){this._set({valueStateText});}
+        clearState(){this._set({valueState:"None",valueStateText:""});}
+    }
+    register(DatepickerWidget);
+
 })();

@@ -1,402 +1,275 @@
 (function () {
-  "use strict";
-
-  const ELEMENT_TAG = "wzeller-ui5-icon-tab-header-builder";
-  const DEFAULT_TABS = [
-    { label: "Tab 1", key: "tab1", icon: "", items: [] },
-    { label: "Tab 2", key: "tab2", icon: "", items: [] }
-  ];
-  const UI5_MODULES = [
-    "sap/m/VBox", "sap/m/HBox", "sap/m/Text", "sap/m/Label", "sap/m/Input",
-    "sap/m/Select", "sap/m/Button", "sap/m/Panel", "sap/m/Title", "sap/m/Toolbar",
-    "sap/m/ToolbarSpacer", "sap/ui/core/Item"
-  ];
-
-  function parseTabs(value) {
-    let parsed = value;
-    if (typeof value === "string") {
-      try {
-        parsed = JSON.parse(value);
-      } catch (error) {
-        return cloneDefaultTabs();
-      }
+    "use strict";
+    const TAG="wzeller-ui5-icon-tab-header-builder-0";
+    const DEFAULTS={"tabs":"[{\"label\":\"Tab 1\",\"key\":\"tab1\",\"icon\":\"\",\"items\":[]},{\"label\":\"Tab 2\",\"key\":\"tab2\",\"icon\":\"\",\"items\":[]}]","selectedKey":"tab1"};
+    // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
+    const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    const bool = value => value === true || value === "true";
+    const string = value => String(value ?? "");
+    const hex = value => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(string(value).trim());
+    function report(error) { console.error("[" + TAG + "]", error); }
+    function guard(fn) {
+        try { return fn(); } catch (error) { report(error); }
     }
-    if (!Array.isArray(parsed)) {
-      return cloneDefaultTabs();
-    }
-    return parsed.filter(function (item) { return item && typeof item === "object"; }).map(function (item) {
-      return {
-        label: String(item.label || ""),
-        key: String(item.key || ""),
-        icon: String(item.icon || ""),
-        items: Array.isArray(item.items) ? item.items.filter(function (child) { return child && typeof child === "object"; }).map(function (child) {
-          return { label: String(child.label || ""), key: String(child.key || ""), icon: String(child.icon || ""), items: [] };
-        }) : []
-      };
-    });
-  }
-
-  function cloneDefaultTabs() {
-    return DEFAULT_TABS.map(function (tab) { return Object.assign({}, tab, { items: [] }); });
-  }
-
-  function flattenTabs(tabs) {
-    const result = [];
-    tabs.forEach(function (tab) {
-      result.push({ tab: tab, path: [tab.label] });
-      (tab.items || []).forEach(function (child) {
-        result.push({ tab: child, path: [tab.label, child.label] });
-      });
-    });
-    return result;
-  }
-
-  function tabAtPath(tabs, parentIndex, childIndex) {
-    if (parentIndex < 0 || !tabs[parentIndex]) {
-      return null;
-    }
-    return childIndex < 0 ? tabs[parentIndex] : tabs[parentIndex].items[childIndex] || null;
-  }
-
-  function allKeys(tabs) {
-    return flattenTabs(tabs).map(function (entry) { return entry.tab.key; });
-  }
-
-  function loadUi5() {
-    function waitForUi5() {
-      return new Promise(function (resolve, reject) {
-        if (!window.sap || !window.sap.ui || !window.sap.ui.require) {
-          reject(new Error("SAPUI5 module loader is unavailable."));
-          return;
-        }
-        window.sap.ui.require(UI5_MODULES, function () {
-          resolve(Array.prototype.slice.call(arguments));
-        }, reject);
-      });
-    }
-
-    if (window.sap && window.sap.ui && window.sap.ui.require) {
-      return waitForUi5();
-    }
-    if (window.__wzellerUi5LoadPromise) {
-      return window.__wzellerUi5LoadPromise.then(waitForUi5);
-    }
-
-    window.__wzellerUi5LoadPromise = new Promise(function (resolve, reject) {
-      const script = document.createElement("script");
-      script.id = "wzeller-sap-ui-bootstrap";
-      script.src = "https://ui5.sap.com/resources/sap-ui-core.js";
-      script.setAttribute("data-sap-ui-libs", "sap.m");
-      script.setAttribute("data-sap-ui-async", "true");
-      script.setAttribute("data-sap-ui-compatVersion", "edge");
-      script.setAttribute("data-sap-ui-theme", "sap_horizon");
-      script.addEventListener("load", function () {
-        const core = window.sap.ui.getCore();
-        if (core.isInitialized()) {
-          resolve();
-        } else {
-          core.attachInit(resolve);
-        }
-      }, { once: true });
-      script.addEventListener("error", function (error) { reject(error); }, { once: true });
-      document.head.appendChild(script);
-    });
-    return window.__wzellerUi5LoadPromise.then(waitForUi5);
-  }
-
-  class Ui5IconTabHeaderBuilder extends HTMLElement {
-    constructor() {
-      super();
-      this._values = { tabs: JSON.stringify(DEFAULT_TABS), selectedKey: "tab1" };
-      this._tabs = cloneDefaultTabs();
-      this._ui5 = null;
-      this._rootControl = null;
-      this._selectedKeyControl = null;
-      this._container = document.createElement("div");
-      this._container.className = "wzeller-ith-builder";
-      this.style.display = "block";
-      this._container.style.width = "100%";
-      this._container.style.boxSizing = "border-box";
-      this._container.style.padding = "8px 12px";
-      this.appendChild(this._container);
-      this._ready = loadUi5().then((modules) => {
-        this._ui5 = this._mapUi5Modules(modules);
-        this._render();
-      }).catch((error) => {
-        console.error("[UI5 Icon Tab Header Builder] SAPUI5 controls could not be loaded.", error);
-      });
-    }
-
-    onCustomWidgetAfterUpdate(changedProperties) {
-      const changes = changedProperties || {};
-      const tabsChanged = Object.prototype.hasOwnProperty.call(changes, "tabs");
-      if (tabsChanged) {
-        this._tabs = parseTabs(changes.tabs);
-        this._values.tabs = typeof changes.tabs === "string" ? changes.tabs : JSON.stringify(this._tabs);
-      }
-      if (Object.prototype.hasOwnProperty.call(changes, "selectedKey")) {
-        this._values.selectedKey = String(changes.selectedKey || "");
-      }
-      if (this._ui5) {
-        if (tabsChanged) {
-          this._render();
-        } else {
-          this._refreshSelectedKeyItems();
-        }
-      }
-    }
-
-    set tabs(value) {
-      this._values.tabs = value;
-      this._tabs = parseTabs(value);
-      this._render();
-    }
-    get tabs() { return this._values.tabs; }
-    set selectedKey(value) {
-      this._values.selectedKey = String(value || "");
-      this._refreshSelectedKeyItems();
-    }
-    get selectedKey() { return this._values.selectedKey; }
-
-    _mapUi5Modules(modules) {
-      return {
-        VBox: modules[0], HBox: modules[1], Text: modules[2], Label: modules[3], Input: modules[4],
-        Select: modules[5], Button: modules[6], Panel: modules[7], Title: modules[8], Toolbar: modules[9],
-        ToolbarSpacer: modules[10], Item: modules[11]
-      };
-    }
-
-    _render() {
-      if (!this._ui5) { return; }
-      if (this._rootControl) {
-        this._rootControl.destroy();
-        this._rootControl = null;
-      }
-      this._selectedKeyControl = null;
-      this._container.replaceChildren();
-
-      const ui5 = this._ui5;
-      const title = new ui5.Title({ text: "UI5 Icon Tab Header", level: "H4" });
-      const selectedLabel = new ui5.Label({ text: "Aktiver Tab beim Start" });
-      const entries = flattenTabs(this._tabs);
-      const availableKeys = new Set(entries.map(function (entry) { return entry.tab.key; }));
-      if (!availableKeys.has(this._values.selectedKey)) {
-        this._values.selectedKey = entries.length ? entries[0].tab.key : "";
-      }
-      this._selectedKeyControl = new ui5.Select({
-        width: "100%",
-        enabled: entries.length > 0,
-        selectedKey: this._values.selectedKey,
-        items: this._makeSelectedItems(entries),
-        change: (event) => {
-          this._values.selectedKey = event.getSource().getSelectedKey();
-          this._emitChanges({ selectedKey: this._values.selectedKey });
-        }
-      });
-      selectedLabel.setLabelFor(this._selectedKeyControl);
-
-      const addButton = new ui5.Button({
-        text: "Tab hinzufügen", icon: "sap-icon://add", type: "Emphasized",
-        press: () => this._addTab()
-      });
-      const tabsToolbar = new ui5.Toolbar({
-        content: [new ui5.Title({ text: "Tabs", level: "H5" }), new ui5.ToolbarSpacer(), addButton]
-      });
-      const hint = new ui5.Text({
-        text: "Unter-Tabs sind optional. Eltern-Tabs und Unter-Tabs können aktiv ausgewählt werden. Jeder Key muss eindeutig sein. Icons verwenden SAPUI5 Icon-URIs, zum Beispiel sap-icon://home.",
-        wrapping: true
-      });
-      hint.addStyleClass("sapUiTinyMarginTop sapUiSmallMarginBottom");
-
-      const content = [title, selectedLabel, this._selectedKeyControl, tabsToolbar, hint];
-      if (!this._tabs.length) {
-        content.push(new ui5.Text({ text: "Noch keine Tabs vorhanden.", wrapping: true }));
-      } else {
-        this._tabs.forEach((tab, parentIndex) => content.push(this._createTabPanel(tab, parentIndex)));
-      }
-      this._rootControl = new ui5.VBox({ width: "100%", items: content });
-      this._rootControl.placeAt(this._container);
-      window.sap.ui.getCore().applyChanges();
-    }
-
-    _makeSelectedItems(entries) {
-      const ui5 = this._ui5;
-      if (!entries.length) {
-        return [new ui5.Item({ key: "", text: "Keine Tabs vorhanden", enabled: false })];
-      }
-      return entries.map(function (entry) {
-        return new ui5.Item({ key: entry.tab.key, text: entry.path.join(" › ") + " (" + entry.tab.key + ")" });
-      });
-    }
-
-    _refreshSelectedKeyItems() {
-      if (!this._selectedKeyControl || !this._ui5) { return; }
-      const entries = flattenTabs(this._tabs);
-      const keys = new Set(entries.map(function (entry) { return entry.tab.key; }));
-      if (!keys.has(this._values.selectedKey)) {
-        this._values.selectedKey = entries.length ? entries[0].tab.key : "";
-      }
-      this._selectedKeyControl.destroyItems();
-      this._makeSelectedItems(entries).forEach((item) => this._selectedKeyControl.addItem(item));
-      this._selectedKeyControl.setEnabled(entries.length > 0);
-      this._selectedKeyControl.setSelectedKey(this._values.selectedKey);
-    }
-
-    _createTabPanel(tab, parentIndex) {
-      const ui5 = this._ui5;
-      const actions = new ui5.Toolbar({
-        content: [
-          new ui5.Title({ text: "Eltern-Tab " + (parentIndex + 1), level: "H6" }),
-          new ui5.ToolbarSpacer(),
-          this._actionButton("Nach oben", "sap-icon://navigation-up-arrow", "up", parentIndex, -1, parentIndex === 0),
-          this._actionButton("Nach unten", "sap-icon://navigation-down-arrow", "down", parentIndex, -1, parentIndex === this._tabs.length - 1),
-          this._actionButton("Entfernen", "sap-icon://delete", "remove", parentIndex, -1, false, "Reject")
-        ]
-      });
-      const fields = this._createFields(tab, parentIndex, -1);
-      const addChild = new ui5.Button({
-        text: "Unter-Tab hinzufügen", icon: "sap-icon://add", type: "Transparent",
-        press: () => this._addChild(parentIndex)
-      });
-      const panelItems = [fields, addChild];
-      if (tab.items.length) {
-        tab.items.forEach((child, childIndex) => panelItems.push(this._createChildPanel(child, parentIndex, childIndex)));
-      }
-      return new ui5.Panel({
-        width: "100%", expandable: false, headerToolbar: actions,
-        content: [new ui5.VBox({ width: "100%", items: panelItems })]
-      }).addStyleClass("sapUiTinyMarginTop");
-    }
-
-    _createChildPanel(tab, parentIndex, childIndex) {
-      const ui5 = this._ui5;
-      const actions = new ui5.Toolbar({
-        content: [
-          new ui5.Title({ text: "Unter-Tab " + (parentIndex + 1) + "." + (childIndex + 1), level: "H6" }),
-          new ui5.ToolbarSpacer(),
-          this._actionButton("Nach oben", "sap-icon://navigation-up-arrow", "up", parentIndex, childIndex, childIndex === 0),
-          this._actionButton("Nach unten", "sap-icon://navigation-down-arrow", "down", parentIndex, childIndex, childIndex === tab.items.length - 1),
-          this._actionButton("Entfernen", "sap-icon://delete", "remove", parentIndex, childIndex, false, "Reject")
-        ]
-      });
-      return new ui5.Panel({
-        width: "90%", expandable: false, headerToolbar: actions,
-        content: [this._createFields(tab, parentIndex, childIndex)]
-      }).addStyleClass("sapUiTinyMarginTop sapUiSmallMarginBegin");
-    }
-
-    _createFields(tab, parentIndex, childIndex) {
-      const ui5 = this._ui5;
-      const fieldNames = [
-        ["Beschriftung", "label"], ["Key", "key"], ["Icon (optional)", "icon"]
-      ];
-      const fields = fieldNames.map(([labelText, fieldName]) => {
-        const input = new ui5.Input({
-          value: tab[fieldName] || "", width: "100%",
-          placeholder: fieldName === "icon" ? "sap-icon://home" : "",
-          change: (event) => this._onFieldChange(event, parentIndex, childIndex, fieldName)
+    function load(names) {
+        return new Promise((resolve, reject) => {
+            const start = Date.now();
+            function attempt() {
+                if (window.sap?.ui && typeof sap.ui.require === "function") {
+                    const timer = setTimeout(() => reject(new Error("SAPUI5 module timeout: " + names.join(", "))), 15000);
+                    try {
+                        sap.ui.require(names, (...mods) => { clearTimeout(timer); resolve(mods); },
+                            error => { clearTimeout(timer); reject(error); });
+                    } catch (error) { clearTimeout(timer); reject(error); }
+                } else if (Date.now() - start < 10000) {
+                    setTimeout(attempt, 100);
+                } else reject(new Error("SAPUI5 runtime unavailable"));
+            }
+            attempt();
         });
-        if (fieldName === "key" || fieldName === "label") {
-          input.setRequired(true);
+    }
+    function emit(element, properties) {
+        if (Object.keys(properties).length) element.dispatchEvent(new CustomEvent("propertiesChanged", {
+            detail: { properties }
+        }));
+    }
+    const changed = (previous, next) => Object.fromEntries(
+        Object.entries(next).filter(([key, value]) => previous[key] !== value)
+    );
+    function allowed(patch, defaults) {
+        return Object.fromEntries(Object.entries(patch || {}).filter(([key]) => owns(defaults, key)));
+    }
+    function normalizeStyle(patch, defaults) {
+        const result = {};
+        for (const [key, value] of Object.entries(allowed(patch, defaults))) {
+            const fallback = defaults[key];
+            if (typeof fallback === "boolean") result[key] = bool(value);
+            else if (typeof fallback === "number") {
+                const min = key === "tabTextSize" ? 10 : key === "tabIconSize" ? 12 : 0;
+                const max = key === "borderRadius" ? 20 : key === "tabTextSize" ? 24 : key === "tabIconSize" ? 48 : 100;
+                const n = value === "" || value == null ? NaN : Number(value);
+                if (!Number.isInteger(n) || n < min || n > max) throw new Error("Invalid " + key + ": " + value);
+                result[key] = n;
+            } else if (key === "borderStyle") {
+                if (!["none", "solid", "dashed", "dotted"].includes(value)) throw new Error("Invalid border style: " + value);
+                result[key] = value;
+            } else if (/Color$/.test(key)) {
+                if (!hex(value)) throw new Error("Invalid color: " + value);
+                result[key] = string(value).trim().toUpperCase();
+            }
         }
-        const label = new ui5.Label({ text: labelText, labelFor: input });
-        return new ui5.VBox({ width: "49%", items: [label, input] });
-      });
-      return new ui5.HBox({ width: "100%", wrap: "Wrap", items: fields }).addStyleClass("sapUiTinyMarginBottom");
+        return result;
     }
-
-    _actionButton(text, icon, action, parentIndex, childIndex, disabled, type) {
-      return new this._ui5.Button({
-        icon: icon, type: type || "Transparent", enabled: !disabled,
-        tooltip: text,
-        press: () => this._onTabAction(action, parentIndex, childIndex)
-      });
+    function register(ctor) {
+        if (!customElements.get(TAG)) customElements.define(TAG, ctor);
     }
-
-    _onFieldChange(event, parentIndex, childIndex, fieldName) {
-      const input = event.getSource();
-      const value = input.getValue().trim();
-      const tab = tabAtPath(this._tabs, parentIndex, childIndex);
-      if (!tab) { return; }
-      const oldKey = tab.key;
-      tab[fieldName] = value;
-      if (fieldName === "key") {
-        const duplicate = allKeys(this._tabs).filter(function (key) { return key === value; }).length > 1;
-        input.setValueState(duplicate ? "Error" : "None");
-        input.setValueStateText(duplicate ? "Jeder Tab benötigt einen eindeutigen Key." : "");
-        if (this._values.selectedKey === oldKey) {
-          this._values.selectedKey = value;
+    class Panel extends HTMLElement {
+        constructor() {
+            super();
+            this._props = {...DEFAULTS};
+            this._pending = {};
+            this._mount = document.createElement("div");
+            this._epoch = 0;
+            this._root = null;
+            this._ui = null;
+            this._active = false;
         }
-      }
-      this._values.tabs = JSON.stringify(this._tabs);
-      this._refreshSelectedKeyItems();
-      this._emitChanges({ tabs: this._values.tabs, selectedKey: this._values.selectedKey });
-    }
-
-    _addTab() {
-      const number = this._tabs.length + 1;
-      const tab = this._createUniqueTab("Tab " + number, "tab" + number);
-      this._tabs.push(tab);
-      if (!this._values.selectedKey) { this._values.selectedKey = tab.key; }
-      this._commitTabs();
-    }
-
-    _addChild(parentIndex) {
-      const parent = this._tabs[parentIndex];
-      if (!parent) { return; }
-      const child = this._createUniqueTab("Unter-Tab " + (parent.items.length + 1), parent.key + "_sub" + (parent.items.length + 1));
-      parent.items.push(child);
-      this._commitTabs();
-    }
-
-    _createUniqueTab(label, suggestedKey) {
-      const keys = new Set(allKeys(this._tabs));
-      let key = suggestedKey;
-      let suffix = 2;
-      while (keys.has(key)) {
-        key = suggestedKey + "_" + suffix;
-        suffix += 1;
-      }
-      return { label: label, key: key, icon: "", items: [] };
-    }
-
-    _onTabAction(action, parentIndex, childIndex) {
-      if (action === "add-child") { this._addChild(parentIndex); return; }
-      const siblings = childIndex < 0 ? this._tabs : (this._tabs[parentIndex] && this._tabs[parentIndex].items);
-      if (!siblings || !siblings[childIndex < 0 ? parentIndex : childIndex]) { return; }
-      const index = childIndex < 0 ? parentIndex : childIndex;
-      if (action === "remove") {
-        const removedKeys = childIndex < 0
-          ? flattenTabs([siblings[index]]).map(function (entry) { return entry.tab.key; })
-          : [siblings[index].key];
-        siblings.splice(index, 1);
-        if (removedKeys.indexOf(this._values.selectedKey) !== -1) {
-          const remaining = flattenTabs(this._tabs);
-          this._values.selectedKey = remaining.length ? remaining[0].tab.key : "";
+        connectedCallback() {
+            this._active = true;
+            const epoch = ++this._epoch;
+            Object.assign(this.style, {display:"block", width:"100%", boxSizing:"border-box"});
+            if (!this.contains(this._mount)) this.appendChild(this._mount);
+            load(MODULES).then(ui => {
+                if (!this._active || !this.isConnected || epoch !== this._epoch) return;
+                this._ui = ui;
+                this._flush();
+                this._render();
+            }).catch(error => {
+                report(error);
+                if (this._active && epoch === this._epoch) {
+                    this._destroy();
+                    this._mount.textContent = "Panel konnte nicht geladen werden.";
+                    this._mount.setAttribute("role","alert");
+                }
+            });
         }
-      } else if (action === "up" && index > 0) {
-        [siblings[index - 1], siblings[index]] = [siblings[index], siblings[index - 1]];
-      } else if (action === "down" && index < siblings.length - 1) {
-        [siblings[index + 1], siblings[index]] = [siblings[index], siblings[index + 1]];
-      } else {
-        return;
-      }
-      this._commitTabs();
+        disconnectedCallback() { this._disconnect(); }
+        onCustomWidgetDestroy() { this._disconnect(); }
+        _disconnect() {
+            ++this._epoch; this._active = false;
+            this._destroy(); this._ui = null;
+            this._mount.replaceChildren();
+        }
+        _destroy() {
+            if (this._root) guard(() => this._root.destroy());
+            this._root = null;
+        }
+        onCustomWidgetAfterUpdate(patch) {
+            Object.assign(this._pending, allowed(patch, DEFAULTS));
+            this._flush();
+        }
+        _queue(key, value) {
+            this._pending[key] = value;
+            if (this._scheduled) return;
+            this._scheduled = true;
+            queueMicrotask(() => { this._scheduled = false; this._flush(); });
+        }
+        _flush() {
+            const patch = this._pending; this._pending = {};
+            if (!Object.keys(patch).length) return;
+            guard(() => this._accept(patch, false));
+        }
+        _accept(patch, notify) {
+            const next = this._normalize(this._props, patch);
+            const delta = changed(this._props, next);
+            this._props = next;
+            if (Object.keys(delta).length && this._root) this._sync(delta);
+            if (notify) emit(this, delta);
+        }
+        _commit(patch) { guard(() => this._accept(patch, true)); }
+        _render() {
+            if (!this._active || !this._ui) return;
+            this._destroy();
+            this._mount.replaceChildren();
+            this._root = this._build();
+            this._root.placeAt(this._mount);
+            this._mount.removeAttribute("role");
+        }
+        _sync() { this._render(); }
+        _normalize(previous, patch) { return {...previous, ...allowed(patch, DEFAULTS)}; }
     }
-
-    _commitTabs() {
-      this._values.tabs = JSON.stringify(this._tabs);
-      this._render();
-      this._emitChanges({ tabs: this._values.tabs, selectedKey: this._values.selectedKey });
+    function panelProperties(ctor) {
+        for (const key of Object.keys(DEFAULTS)) {
+            Object.defineProperty(ctor.prototype, key, {
+                get() { return owns(this._pending,key) ? this._pending[key] : this._props[key]; },
+                set(value) { this._queue(key, value); }
+            });
+        }
+        register(ctor);
     }
-
-    _emitChanges(properties) {
-      this._values = Object.assign({}, this._values, properties);
-      this.dispatchEvent(new CustomEvent("propertiesChanged", { detail: { properties: properties } }));
+    // Builder layout helpers: native UI5, full panel width, no fixed content columns.
+    function box(ui, items) {
+        const control = new ui.VBox({width:"auto", items});
+        control.addStyleClass("sapUiSmallMargin");
+        return control;
     }
-  }
+    function field(ui, label, control) {
+        const group = new ui.VBox({width:"100%", items:[new ui.Label({text:label,labelFor:control,wrapping:true}),control]});
+        group.addStyleClass("sapUiTinyMarginTop");
+        return group;
+    }
+    function dropdown(ui, items, selectedKey, change, extra={}) {
+        return new ui.Select({width:"100%",items:items.map(([key,text])=>new ui.Item({key,text})),selectedKey,
+            change:e=>guard(()=>change(e.getSource().getSelectedKey())),...extra});
+    }
+    function input(ui, value, change, extra={}) {
+        return new ui.Input({width:"100%",value,change:e=>guard(()=>change(e.getSource().getValue(),e.getSource())),...extra});
+    }
+    function button(ui, text, icon, press, extra={}) {
+        return new ui.Button({text,icon,tooltip:text,press:()=>guard(press),...extra});
+    }
+    function check(ui, text, selected, change) {
+        const c = new ui.CheckBox({text,width:"100%",selected,select:e=>guard(()=>change(e.getParameter("selected")))});
+        c.addStyleClass("sapUiTinyMarginTop"); return c;
+    }
+    function invalid(control, message) {
+        control.setValueState("Error"); control.setValueStateText(message);
+        report(new Error(message));
+    }
+    function decodeTabs(value) {
+        const input=typeof value==="string"?JSON.parse(value):value;
+        if(!Array.isArray(input)) throw new Error("Tabs müssen eine Liste sein.");
+        const keys=new Set();
+        function parse(entries,allowChildren){
+            return entries.map(item=>{
+                if(!item||typeof item!=="object"||typeof item.key!=="string"||typeof item.label!=="string") throw new Error("Ungültige Tab-Definition.");
+                const key=item.key.trim(),label=item.label.trim(),icon=string(item.icon).trim();
+                if(!key||!label||keys.has(key))throw new Error("Tabs benötigen eine Beschriftung und einen eindeutigen, nicht leeren Key: "+key);
+                if(icon&&!/^sap-icon:\/\/[\w-]+(?:\/[\w-]+)?$/.test(icon))throw new Error("Ungültige SAP-Icon-URI: "+icon);
+                keys.add(key);
+                const children=item.items??[];
+                if(!Array.isArray(children)||(!allowChildren&&children.length))throw new Error("Nur eine Unter-Tab-Ebene ist zulässig.");
+                return {label,key,icon,items:parse(children,false)};
+            });
+        }
+        return parse(input,true);
+    }
+    function flatten(tabs) {
+        return tabs.flatMap(parent=>[{tab:parent,parentKey:"",path:parent.label},...parent.items.map(tab=>({tab,parentKey:parent.key,path:parent.label+" › "+tab.label}))]);
+    }
+    function tabProps(previous,patch){
+        const p={...previous};
+        if(owns(patch,"tabs"))p.tabs=JSON.stringify(decodeTabs(patch.tabs));
+        if(owns(patch,"selectedKey"))p.selectedKey=string(patch.selectedKey);
+        const entries=flatten(decodeTabs(p.tabs));
+        if(!entries.some(i=>i.tab.key===p.selectedKey))p.selectedKey=entries[0]?.tab.key||"";
+        return p;
+    }
+    const MODULES=["sap/m/VBox","sap/m/HBox","sap/m/Label","sap/m/Select","sap/ui/core/Item","sap/m/Button","sap/m/Input","sap/m/List","sap/m/StandardListItem"];
+    class IconTabHeaderBuilder extends Panel {
+        _normalize(previous,patch){return tabProps(previous,patch);}
+        _build(){
+            const [VBox,HBox,Label,Select,Item,Button,Input,List,StandardListItem]=this._ui;
+            const ui={VBox,HBox,Label,Select,Item,Button,Input};
+            const tabs=decodeTabs(this._props.tabs),entries=flatten(tabs);
+            if(!entries.some(i=>i.tab.key===this._editing))this._editing=entries[0]?.tab.key||"";
+            const selected=entries.find(i=>i.tab.key===this._editing);
+            const preset=dropdown(ui,entries.map(i=>[i.tab.key,i.path]),this._props.selectedKey,selectedKey=>this._commit({selectedKey}),{enabled:entries.length>0,forceSelection:entries.length>0});
+            const add=(parentKey="")=>{
+                const next=decodeTabs(this._props.tabs),keys=new Set(flatten(next).map(i=>i.tab.key));
+                const parent=next.find(t=>t.key===parentKey);
+                const siblings=parent?parent.items:next;
+                const base=parent?parent.key+"-sub":"tab";
+                let n=1;while(keys.has(base+n))n++;
+                const key=base+n;
+                siblings.push({label:(parent?"Unter-Tab ":"Tab ")+n,key,icon:"",items:[]});
+                this._editing=key;this._commit({tabs:JSON.stringify(next)});
+            };
+            const addMain=button(ui,"Tab hinzufügen","sap-icon://add",()=>add(),{width:"100%"});
+            addMain.addStyleClass("sapUiSmallMarginTop");
+            const list=new List({width:"100%",mode:"SingleSelectMaster",includeItemInSelection:true,noDataText:"Keine Tabs",selectionChange:e=>guard(()=>{
+                const item=e.getParameter("listItem");if(item){this._editing=item.data("key");this._render();}
+            })});
+            for(const entry of entries){
+                const row=new StandardListItem({title:entry.path,description:entry.tab.key,selected:entry.tab.key===this._editing});
+                row.data("key",entry.tab.key);list.addItem(row);
+            }
+            const parts=[field(ui,"Aktiver Tab beim Start",preset),addMain,list];
+            if(selected){
+                const edit=(fieldName,value,c)=>{
+                    try{
+                        const next=decodeTabs(this._props.tabs),entry=flatten(next).find(i=>i.tab.key===this._editing);
+                        const old=entry.tab.key;entry.tab[fieldName]=value.trim();
+                        const valid=decodeTabs(next),newKey=entry.tab.key;
+                        this._editing=newKey;
+                        c.setValueState("None");
+                        this._commit({tabs:JSON.stringify(valid),selectedKey:this._props.selectedKey===old?newKey:this._props.selectedKey});
+                    }catch(error){invalid(c,error.message);}
+                };
+                const siblings=selected.parentKey?tabs.find(t=>t.key===selected.parentKey).items:tabs;
+                const idx=siblings.findIndex(t=>t.key===this._editing);
+                const changeList=action=>{
+                    const next=decodeTabs(this._props.tabs),entry=flatten(next).find(i=>i.tab.key===this._editing);
+                    if(!entry)return;
+                    const list=entry.parentKey?next.find(t=>t.key===entry.parentKey).items:next;
+                    const i=list.findIndex(t=>t.key===this._editing);
+                    if(action==="remove"){list.splice(i,1);this._editing="";}
+                    else if(i+action>=0&&i+action<list.length)[list[i],list[i+action]]=[list[i+action],list[i]];
+                    this._commit({tabs:JSON.stringify(next)});
+                };
+                parts.push(field(ui,"Beschriftung",input(ui,selected.tab.label,(v,c)=>edit("label",v,c),{required:true})),
+                    field(ui,"Key",input(ui,selected.tab.key,(v,c)=>edit("key",v,c),{required:true})),
+                    field(ui,"Icon (optional)",input(ui,selected.tab.icon,(v,c)=>edit("icon",v,c),{placeholder:"sap-icon://..."})),
+                    new HBox({width:"100%",items:[
+                        button(ui,"","sap-icon://navigation-up-arrow",()=>changeList(-1),{enabled:idx>0,tooltip:"Nach oben"}),
+                        button(ui,"","sap-icon://navigation-down-arrow",()=>changeList(1),{enabled:idx<siblings.length-1,tooltip:"Nach unten"}),
+                        button(ui,"","sap-icon://delete",()=>changeList("remove"),{tooltip:"Entfernen",type:"Reject"})
+                    ]}));
+                if(!selected.parentKey)parts.push(button(ui,"Unter-Tab hinzufügen","sap-icon://add",()=>add(selected.tab.key),{width:"100%"}));
+            }
+            return box(ui,parts);
+        }
+    }
+    panelProperties(IconTabHeaderBuilder);
 
-  if (!customElements.get(ELEMENT_TAG)) {
-    customElements.define(ELEMENT_TAG, Ui5IconTabHeaderBuilder);
-  }
 })();

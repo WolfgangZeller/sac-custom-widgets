@@ -1,55 +1,74 @@
 # UI5 Datepicker
 
-## Beschreibung
+## 1. Beschreibung
 
-Datepicker für SAP Analytics Cloud (SAC) auf Basis von `sap.m.DatePicker` bzw. `sap.m.DateRangeSelection`. Benutzer können ein Datum oder einen Datumsbereich über den Kalender oder per Tastatureingabe auswählen. Die Breite des Controls entspricht 100 % des SAC-Containers; die Höhe und das Standarddesign ergeben sich aus dem SAPUI5-Theme. Die bisherige Datei `light.css` entfällt.
+Das Widget verwendet `sap.m.DatePicker` für Einzelwerte und `sap.m.DateRangeSelection` für Zeiträume. Die Datumslogik entspricht der Auswahlpräzision der Filterbar.
 
-### Builder
+**Builder:** Einzelwert oder Zeitraum, Anzeige- und Wertformat, frühestes und spätestes auswählbares Datum, optionaler Standardwert, Aktivierung des Feldes. Grenzen sind einschließlich und beziehen sich bei Monats-/Jahresauswahl auf den ganzen Grenzmonat bzw. das gesamte Grenzjahr.
 
-- **Datumsformat:** `dd.MM.yyyy` (Standard), `yyyy-MM-dd`, `MM/dd/yyyy`, `MMM, yyyy` oder `yyyy`. Ein bereits gespeichertes abweichendes Format wird ebenfalls angezeigt.
-- **Zeitraum-Auswahl:** Umschaltung zwischen Einzel- und Bereichsauswahl. Der gespeicherte Startwert bleibt beim Wechsel erhalten.
-- **Minimaldatum / Maximaldatum:** Optionale untere und obere Datumsgrenzen. Ein Minimaldatum nach dem Maximaldatum wird abgelehnt. Vorhandene Datumswerte außerhalb gültiger Grenzen werden auf die entsprechende Grenze gesetzt. Bei aktivierter Bereichsauswahl wird ein Enddatum vor dem Startdatum auf das Startdatum gesetzt.
+| Präzision | Anzeigeformat | Standard-Wertformat | Alternative Wertformate |
+|---|---|---|---|
+| Datum | `dd.MM.yyyy` | `yyyy-MM-dd` | `dd.MM.yyyy` |
+| Monat/Jahr | `MMM, yyyy` | `yyyy-MM` | `MM.yyyy`, `MMM, yyyy` |
+| Jahr | `yyyy` | `yyyy` | – |
 
-### Styling
+Ein Wechsel des Anzeigeformats (Präzision) löscht Standardwert und Auswahl und setzt das passende Standard-Wertformat. Ein Wechsel nur des Wertformats erhält die Auswahl. Beim Wechsel von Einzelwert zu Zeitraum wird ein vorhandenes Datum als Start und Ende verwendet; beim Wechsel zurück bleibt das Startdatum erhalten. Neu gesetzte Grenzen löschen nicht mehr gültige Standardwerte/Datumswerte. Ein vertauschter Zeitraum oder ungültiger Wert wird abgelehnt. Leere Grenzen sind unbeschränkt. Ein Standardwert wird in derselben kanonischen Präzision wie in der Filterbar gespeichert (Zeitraum: Start/Ende); seine Änderung setzt die aktuelle Auswahl entsprechend.
 
-Text- und Hintergrundfarbe des Datumsfelds können unabhängig voneinander über Checkbox, Farbauswahl und HEX-Code (`#RRGGBB`) konfiguriert werden. Ohne aktivierte Farboption gelten die Theme-Farben. Das Kalender-Popup bleibt unverändert. Das Styling-Panel enthält lediglich lokal begrenztes Layout-CSS; der Datepicker selbst verwendet kein eigenes Stylesheet. Die optionalen Farben werden als Inline-Styles auf das Control angewendet.
+Endpunktmethoden verwenden ISO-Tage `yyyy-MM-dd`; bei Monats-/Jahrespräzision den ersten Tag des Monats/Jahres. `getValue()` liefert bei einem Zeitraum zwei Werte mit `/` als Trennzeichen. Der sichtbare Zeitraum nutzt den nativen UI5-Kalender und den Trenner „–“. Das Wertformat wird bei Zeitraum-Auswahl separat über SAPUI5 DateFormat ausgegeben. Textuelle Monate sind localeabhängig. Bei unvollständigem Zeitraum bleibt `getValue()` leer, einzelne gültige Endpunkte können abgefragt werden. Ungültige Benutzereingaben behalten den letzten gültigen Wert bei und zeigen einen Fehler im Feld. Der Validierungsfehler hat Vorrang vor einem per Skript gesetzten ValueState.
 
-### Installation
+**Styling:** Text- und Hintergrundfarbe des geschlossenen Datumsfelds, Widget-Rahmen, Innen- und Außenabstände. Kalender-Popup und Theme bleiben unverändert.
 
-- In SAC: `ui5-datepicker.json` hochladen.
-- Auf dem Webserver bzw. als Widget-Ressourcen: `ui5-datepicker.js`, `builder-panel.js`, `styling-panel.js` unverändert bereitstellen. Die relativen URLs der JSON beibehalten.
-- Aufgrund der geänderten Widget-ID (`wzeller.datepicker` → `wzeller.ui5.datepicker`) müssen alte Instanzen gegebenenfalls ersetzt werden.
-- Die SRI-Werte beziehen sich auf die exakten JavaScript-Dateibytes im ZIP. Dateien nicht nachträglich bearbeiten oder per Copy-and-paste übertragen.
+Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben können einzeln auf den Theme-Standard zurückgesetzt werden. Rahmenbreite, Eckenradius und Farbe werden nur bei aktivem Rahmenstil angezeigt. Innenabstand standardmäßig 8 px je Seite, Außenabstand 0 px.
 
-## Methoden
+## 2. Methoden
 
 | Methode | Rückgabe | Beschreibung |
 |---|---|---|
-| `clear()` | – | Entfernt Start- und Enddatum. |
-| `getDateValue()` | `Date` | Liefert das ausgewählte Datum bzw. Startdatum, andernfalls `undefined`. |
-| `setDateValue(dv: Date)` | – | Setzt das ausgewählte Datum bzw. Startdatum unter Berücksichtigung der Datumsgrenzen. |
-| `getSecondDateValue()` | `Date` | Liefert das Enddatum bei aktivierter Bereichsauswahl, andernfalls `undefined`. |
-| `setSecondDateValue(dv: Date)` | – | Setzt das Enddatum; ohne aktivierte Bereichsauswahl ohne Wirkung. |
-| `isRangeEnabled()` | `boolean` | Gibt an, ob die Bereichsauswahl aktiviert ist. |
-| `getMinimumDateValue()` | `Date` | Liefert das Minimaldatum oder `undefined`. |
-| `setMinimumDateValue(dv: Date)` | – | Setzt die untere Datumsgrenze. |
-| `clearMinimumDateValue()` | – | Entfernt die untere Datumsgrenze. |
-| `getMaximumDateValue()` | `Date` | Liefert das Maximaldatum oder `undefined`. |
-| `setMaximumDateValue(dv: Date)` | – | Setzt die obere Datumsgrenze. |
-| `clearMaximumDateValue()` | – | Entfernt die obere Datumsgrenze. |
-| `setState(state: string, stateText: string)` | – | Setzt den ValueState (`None`, `Success`, `Warning`, `Error`, `Information`) und einen Meldungstext. Für keinen Meldungstext einen leeren String verwenden. |
-| `getState()` | `string` | Liefert den gesetzten ValueState. |
-| `clearState()` | – | Setzt ValueState auf `None` und leert den Meldungstext. |
+| `getValue()` | `string` | Liefert den Einzelwert oder vollständigen Zeitraum im konfigurierten Wertformat; leer ohne vollständigen Wert. |
+| `setValue(value: string)` | `void` | Setzt Einzelwert oder vollständigen Zeitraum (Start/Ende); leer löscht die Auswahl. |
+| `getDateValue()` | `string` | Liefert: Einzelwert oder Startdatum als ISO-Datum yyyy-MM-dd; leer ohne Wert. |
+| `setDateValue(dateValue: string)` | `void` | Setzt: Einzelwert oder Startdatum als ISO-Datum yyyy-MM-dd; leer ohne Wert. |
+| `getSecondDateValue()` | `string` | Liefert: Enddatum als ISO-Datum yyyy-MM-dd; leer ohne Wert. |
+| `setSecondDateValue(secondDateValue: string)` | `void` | Setzt: Enddatum als ISO-Datum yyyy-MM-dd; leer ohne Wert. |
+| `getDisplayFormat()` | `string` | Liefert: Auswahlpräzision und Anzeigeformat: dd.MM.yyyy, MMM, yyyy oder yyyy. |
+| `setDisplayFormat(displayFormat: string)` | `void` | Setzt: Auswahlpräzision und Anzeigeformat: dd.MM.yyyy, MMM, yyyy oder yyyy. |
+| `getValueFormat()` | `string` | Liefert: Technisches Wertformat pro Endpunkt. |
+| `setValueFormat(valueFormat: string)` | `void` | Setzt: Technisches Wertformat pro Endpunkt. |
+| `getMinDate()` | `string` | Liefert: Frühestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze. |
+| `setMinDate(minDate: string)` | `void` | Setzt: Frühestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze. |
+| `getMaxDate()` | `string` | Liefert: Spätestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze. |
+| `setMaxDate(maxDate: string)` | `void` | Setzt: Spätestes auswählbares ISO-Datum yyyy-MM-dd; leer ohne Grenze. |
+| `getEnabled()` | `boolean` | Liefert: Aktiviert das Datumsfeld. |
+| `setEnabled(enabled: boolean)` | `void` | Setzt: Aktiviert das Datumsfeld. |
+| `getValueState()` | `string` | Liefert: Manueller ValueState: None, Error, Warning, Success, Information. |
+| `setValueState(valueState: string)` | `void` | Setzt: Manueller ValueState: None, Error, Warning, Success, Information. |
+| `getValueStateText()` | `string` | Liefert: Text des manuellen ValueState. |
+| `setValueStateText(valueStateText: string)` | `void` | Setzt: Text des manuellen ValueState. |
+| `isRangeEnabled()` | `boolean` | Gibt an, ob die Zeitraum-Auswahl aktiv ist. |
+| `clear()` | `void` | Entfernt die Datumsauswahl. |
+| `clearState()` | `void` | Setzt den manuellen ValueState und Meldungstext zurück. |
 
-## Events
+### Beispiel
+
+```javascript
+Datepicker_1.setMinDate("2026-01-01");
+Datepicker_1.setMaxDate("2026-12-31");
+Datepicker_1.setDateValue("2026-01-01");
+// Bei konfigurierter Zeitraum-Auswahl:
+Datepicker_1.setSecondDateValue("2026-12-31");
+var zeitraum = Datepicker_1.getValue();
+```
+
+## 3. Events
 
 | Event | Beschreibung |
 |---|---|
-| `onChange` | Wird bei einer gültigen, vom UI5-Change-Handler gemeldeten Benutzeränderung ausgelöst. Die Datumsauswahl wird zuvor synchronisiert und kann über `getDateValue()` und `getSecondDateValue()` abgefragt werden. Programmatische Änderungen lösen das Event nicht explizit aus. |
+| `onChange` | Wird bei einer geänderten gültigen Datumsauswahl durch den Anwender ausgelöst. |
 
-## Versionshistorie
+Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor dem Anwender-Event aktualisiert und können in SAC mit den Gettern abgefragt werden.
 
-| Version | Änderungen |
-|---|---|
-| 26.12.0 | Widget-ID und Dateinamen vereinheitlicht, Builder und Styling getrennt, UI5-Lifecycle überarbeitet, Datumsgrenzen korrigiert, Datumswerte beim Moduswechsel erhalten, eigenes Datepicker-Stylesheet entfernt, individuelle Farben ergänzt, Panel-Abstände und kompakte Farbauswahl umgesetzt, SRI-Integritätswerte gesetzt. |
-| 26.11.1 | Vorheriger bereitgestellter Stand mit kombiniertem Panel und `light.css`. |
+## 4. Versionshistorie
+
+| Release-Version | Datum | Entwicklungsstand | Änderungen |
+|---|---|---|---|
+| – | 22.12.2026 | 0.1.0 | Erster Entwicklungsstand nach den aktuellen Projektstandards. Noch kein produktiver Release. |
