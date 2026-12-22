@@ -2,10 +2,16 @@
 "use strict";
 const TAG="wzeller-ui5-header-panel-0";
 if(customElements.get(TAG))return;
-const DEFAULTS={"title":"Header","subtitle":"","horizontalAlign":"Begin","verticalAlign":"Center","textGap":0,"subtitleAboveTitle":false,"titleSize":0,"subtitleSize":0,"useTextColor":false,"textColor":"#1D2D3E","backgroundType":"theme","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useGradientEndColor":false,"gradientEndColor":"#003E85","gradientAngle":135,"backgroundPattern":"none","patternOpacity":100,"paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+const DEFAULTS={"title":"Header","subtitle":"","horizontalAlign":"Begin","verticalAlign":"Center","textGap":0,"subtitleAboveTitle":false,"titleSize":0,"subtitleSize":0,"useTextColor":false,"textColor":"#1D2D3E","backgroundType":"theme","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useGradientEndColor":false,"gradientEndColor":"#003E85","gradientAngle":135,"backgroundPattern":"none","patternOpacity":100,"paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0,"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81"};
 const DESCRIPTORS=[{"key":"horizontalAlign","type":"select","label":"Horizontale Ausrichtung","items":[["Begin","Links"],["Center","Mitte"],["End","Rechts"]]},{"key":"verticalAlign","type":"select","label":"Vertikale Ausrichtung","items":[["Start","Oben"],["Center","Mitte"],["End","Unten"]]},{"key":"textGap","type":"number","label":"Textabstand"},{"key":"titleSize","type":"number","label":"Titelgröße","max":100,"section":"text","themeFont":"title"},{"key":"subtitleSize","type":"number","label":"Untertitelgröße","max":100,"section":"text","themeFont":"subtitle"},{"key":"backgroundType","type":"select","label":"Hintergrundtyp","items":[["theme","Theme-Standard"],["solid","Einfarbig"],["gradient","Farbverlauf"]],"section":"background"},{"key":"gradientAngle","type":"number","label":"Verlaufswinkel","max":360,"unit":"°","section":"background","when":["backgroundType","gradient"]},{"key":"backgroundPattern","type":"select","label":"Hintergrundmuster","items":[["none","Kein Muster"],["auroraRibbons","Aurora Ribbons"],["orbitalPaths","Orbital Paths"],["constellation","Constellation"],["isometricCubes","Isometric Cubes"],["herringbone","Herringbone"],["leafVeins","Leaf Veins"],["digitalMosaic","Digital Mosaic"],["flowField","Flow Field"],["radarGrid","Radar Grid"],["mountainLayers","Mountain Layers"]],"section":"background"},{"key":"patternOpacity","type":"number","label":"Musterdeckkraft","max":100,"unit":"%","section":"background","unless":["backgroundPattern","none"]}];
+const FRAME = [
+        {key:"borderStyle",label:"Rahmenstil",type:"select",items:[["none","Kein"],["solid","Durchgezogen"],["dashed","Gestrichelt"],["dotted","Gepunktet"]]},
+        {key:"borderWidth",label:"Rahmenbreite",type:"number",max:100},
+        {key:"borderRadius",label:"Eckenradius",type:"number",max:20,slider:true},
+        {key:"borderColor",flag:"useBorderColor",label:"Rahmenfarbe",type:"color"}
+    ];
 function normalize(key,value){
-  const fallback=DEFAULTS[key], d=DESCRIPTORS.find(x=>x.key===key);
+  const fallback=DEFAULTS[key], d=[...DESCRIPTORS,...FRAME].find(x=>x.key===key);
   if(d?.type==="select")return d.items.some(([id])=>id===value)?value:fallback;
   if(typeof fallback==="boolean")return value===true||value==="true";
   if(typeof fallback==="number"){
@@ -725,44 +731,6 @@ function themeListener(callback){
   }
   return ()=>{};
 }
-// SAC owns the widget frame. Use its geometry and computed radii, never
-// rewrite SAC elements or depend on SAC-specific class names.
-const CORNERS=["borderTopLeftRadius","borderTopRightRadius","borderBottomRightRadius","borderBottomLeftRadius"];
-function composedParent(node){return node.assignedSlot||node.parentElement||node.getRootNode?.().host||null;}
-function sameFrame(a,b){
-  if(!a||!b||a.width<=0||a.height<=0||b.width<=0||b.height<=0)return false;
-  return ["left","top","right","bottom"].every(k=>Math.abs(a[k]-b[k])<=12);
-}
-function frameCandidates(host){
-  const box=host.getBoundingClientRect?.(), result=[], seen=new Set(), candidates=[];
-  function add(node){if(node&&node.nodeType===1&&!seen.has(node)){seen.add(node);candidates.push(node);}}
-  let node=host;
-  for(let i=0;node&&i<16;i++,node=composedParent(node)){
-    if(node.nodeType!==1)continue;
-    add(node);
-    if(sameFrame(box,node.getBoundingClientRect?.()))result.push(node);
-    // Some hosts render the frame as an adjacent background layer.
-    const parent=node.parentElement;
-    if(parent&&sameFrame(box,node.getBoundingClientRect?.())){
-      for(const sibling of Array.from(parent.children).slice(0,40)){
-        if(sibling!==node&&sameFrame(box,sibling.getBoundingClientRect?.()))add(sibling);
-      }
-    }
-  }
-  return {ancestors:result,candidates};
-}
-function frameRadii(host){
-  const view=host.ownerDocument?.defaultView;
-  if(!view||typeof host.getBoundingClientRect!=="function")return {radii:CORNERS.map(()=>"0px"),nodes:[]};
-  const {ancestors,candidates}=frameCandidates(host), box=host.getBoundingClientRect();
-  const related=[...ancestors,...candidates.filter(n=>!ancestors.includes(n)&&sameFrame(box,n.getBoundingClientRect?.()))];
-  let selected=null;
-  for(const node of related){
-    const css=view.getComputedStyle(node), values=CORNERS.map(k=>css[k]||"0px");
-    if(values.some(value=>value.split(/\s+/).some(part=>parseFloat(part)>0))){selected=values;break;}
-  }
-  return {radii:selected||CORNERS.map(()=>"0px"),nodes:candidates};
-}
 // Render the approved 1200 x 120 preview using the original SVG motifs.
 const STRETCHED_PATTERNS=new Set(["auroraRibbons","leafVeins","flowField","mountainLayers"]);
 const LAYERED_PATTERNS=new Set(["orbitalPaths","constellation","digitalMosaic","radarGrid"]);
@@ -809,7 +777,7 @@ class HeaderPanel extends HTMLElement{
     this._pattern=document.createElement("div");
     this._controlMount=document.createElement("div");
     Object.assign(this._surface.style,{position:"relative",width:"100%",height:"100%",minWidth:"0",boxSizing:"border-box",overflow:"hidden"});
-    Object.assign(this._pattern.style,{position:"absolute",inset:"0",pointerEvents:"none",borderRadius:"inherit"});
+    Object.assign(this._pattern.style,{position:"absolute",inset:"0",pointerEvents:"none"});
     this._pattern.setAttribute("aria-hidden","true");
     this._pattern.style.maskImage=PATTERN_FADE;
     this._patternLayers=[document.createElement("div"),document.createElement("div")];
@@ -824,49 +792,18 @@ class HeaderPanel extends HTMLElement{
   connectedCallback(){
     if(this._mount.parentNode!==this)this.appendChild(this._mount);
     const epoch=++this._epoch;
-    this._watchFrame();
     this._start(epoch).catch(error=>{console.error("[UI5 Header Panel] Initialization",error);if(epoch===this._epoch&&this.isConnected){this._root?.destroy();this._root=null;this._controlMount.textContent="Header Panel: "+error.message;}});
   }
   disconnectedCallback(){
     ++this._epoch;
-    this._frameObserver?.disconnect();this._resizeObserver?.disconnect();this._frameObserver=null;this._resizeObserver=null;
-    if(this._frameRequest!=null){this.ownerDocument?.defaultView?.cancelAnimationFrame(this._frameRequest);this._frameRequest=null;}
     this._detachTheme?.();this._detachTheme=null;
-    this._root?.destroy();this._root=null;this._box=null;this._title=null;this._subtitle=null;
+    this._root?.destroy();this._root=null;this._box=null;this._title=null;this._subtitle=null;this._parameters=null;
     this._controlMount.replaceChildren();
   }
   onCustomWidgetDestroy(){this.disconnectedCallback();}
   onCustomWidgetBeforeUpdate(changed){this._merge(changed);}
   onCustomWidgetAfterUpdate(changed){this._merge(changed);this._apply();}
   onCustomWidgetResize(){this._applyStyles();}
-  _watchFrame(){
-    try{
-      const view=this.ownerDocument?.defaultView;
-      if(!view)return;
-      const schedule=()=>{
-        if(this._frameRequest!=null)return;
-        this._frameRequest=view.requestAnimationFrame(()=>{
-          this._frameRequest=null;
-          if(this.isConnected){this._watchFrame();this._applyFrame();}
-        });
-      };
-      this._frameObserver?.disconnect();
-      if(typeof view.MutationObserver==="function"){
-        this._frameObserver=new view.MutationObserver(schedule);
-        for(const node of frameRadii(this).nodes)this._frameObserver.observe(node,{attributes:true,attributeFilter:["style","class"],childList:true});
-      }
-      if(!this._resizeObserver&&typeof view.ResizeObserver==="function"){
-        this._resizeObserver=new view.ResizeObserver(schedule);this._resizeObserver.observe(this);
-      }
-      this._applyFrame();
-    }catch(error){console.error("[UI5 Header Panel] SAC frame observation",error);}
-  }
-  _applyFrame(){
-    const {radii}=frameRadii(this);
-    for(let i=0;i<CORNERS.length;i++)this._mount.style[CORNERS[i]]=radii[i];
-    // Clip only the owned surface, preserving the original SAC border itself.
-    this._surface.style.borderRadius="inherit";
-  }
   _merge(changed){for(const key of Object.keys(DEFAULTS))if(Object.hasOwn(changed,key))this._values[key]=normalize(key,changed[key]);}
   async _start(epoch){
     const [FlexBox,VBox,Title,Text,Parameters]=await load(["sap/m/FlexBox","sap/m/VBox","sap/m/Title","sap/m/Text","sap/ui/core/theming/Parameters"]);
@@ -899,6 +836,17 @@ class HeaderPanel extends HTMLElement{
       this._applyStyles();
     }catch(error){console.error("[UI5 Header Panel] Apply",error);}
   }
+  _themeBorderColor(){
+    let fallback="currentColor";
+    try{
+      if(typeof this._parameters?.get==="function"){
+        const value=this._parameters.get("sapUiGroupContentBorderColor",this._root) ||
+          this._parameters.get("sapUiFieldBorderColor",this._root);
+        if(typeof value==="string"&&value.trim())fallback=value.trim();
+      }
+    }catch(error){console.error("[UI5 Header Panel] Theme border color",error);}
+    return "var(--sapGroup_ContentBorderColor, var(--sapField_BorderColor, "+fallback+"))";
+  }
   _applyStyles(){
     try{
       const v=this._values,s=this._surface.style,m=this._mount.style,p=this._pattern.style;
@@ -910,7 +858,11 @@ class HeaderPanel extends HTMLElement{
       const end=v.useGradientEndColor?v.gradientEndColor:"var(--sapHighlightColor, #0070F2)";
       s.backgroundColor=v.backgroundType==="theme"||(!v.useBackgroundColor&&v.backgroundType==="solid")?"transparent":start;
       s.backgroundImage=v.backgroundType==="gradient"?"linear-gradient("+v.gradientAngle+"deg, "+start+", "+end+")":"none";
-      this._applyFrame();
+      // The persisted frame encloses the background, patterns and content.
+      s.borderStyle=v.borderStyle;
+      s.borderWidth=v.borderWidth+"px";
+      s.borderRadius=v.borderRadius+"px";
+      s.borderColor=v.useBorderColor?v.borderColor:this._themeBorderColor();
       const layers=patternLayers(v.backgroundPattern,this._surface.clientWidth,this._surface.clientHeight);
       p.display=layers.length?"block":"none";p.opacity=String(v.patternOpacity/100);
       this._patternLayers.forEach((element,i)=>{
