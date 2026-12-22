@@ -53,3 +53,4 @@ Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor
 | – | 22.12.2026 | 0.2.0 | Containergröße und bedingte Icon-Auswahl. |
 | – | 22.12.2026 | 0.3.0 | Icon-Auswahl Standard-Icon, Eigenes Icon und Kein Icon; neue initiale Größe 500 × 32 px; Innenabstand 0 px. |
 | – | 22.12.2026 | 0.4.0 | Einheitliche Benennung als UI5 Messagestrip einschließlich ID, Tags, Hauptdateien und Instanzpräfix. |
+| 1.0.0 | 22.12.2026 | 0.4.0 | Erster produktiver Release für SAC-internes Hosting. |

@@ -44,3 +44,4 @@ Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor
 | – | 22.12.2026 | 0.1.0 | Erster Entwicklungsstand nach den aktuellen Projektstandards. Noch kein produktiver Release. |
 | – | 22.12.2026 | 0.2.0 | Containergröße und native Unter-Tabs ohne zwingende interactionMode-API. |
 | – | 22.12.2026 | 0.3.0 | Neue initiale Größe 600 × 48 px; Innenabstand 0 px. |
+| 1.0.0 | 22.12.2026 | 0.3.0 | Erster produktiver Release für SAC-internes Hosting. |

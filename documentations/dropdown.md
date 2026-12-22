@@ -52,3 +52,4 @@ Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor
 | – | 22.12.2026 | 0.2.0 | Containergröße und gruppierte Builder-Einstellungen. |
 | – | 22.12.2026 | 0.3.0 | Neue initiale Größe 192 × 32 px; Innenabstand 0 px. |
 | – | 22.12.2026 | 0.4.0 | Einheitliches Instanzpräfix UI5Dropdown. |
+| 1.0.0 | 22.12.2026 | 0.4.0 | Erster produktiver Release für SAC-internes Hosting. |
