@@ -1,0 +1,195 @@
+{
+  "id": "wzeller.ui5.datepicker",
+  "version": "26.12.0",
+  "name": "UI5 Datepicker",
+  "description": "SAPUI5 Datepicker zur Auswahl eines einzelnen Datums oder eines Datumsbereichs mit optionalen Datumsgrenzen und individuellen Farben.",
+  "newInstancePrefix": "Datepicker",
+  "vendor": "Wolfgang Zeller",
+  "eula": "",
+  "license": "ISC",
+  "icon": "https://tablericons.com/icons/outline/calendar-month.svg",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "wzeller-ui5-datepicker",
+      "url": "/ui5-datepicker.js",
+      "integrity": "sha256-AeZpEJNBpKZlhpYs/+p+aAN1GZu7GGmcZjNIAlsgH3s=",
+      "ignoreIntegrity": false
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-ui5-datepicker-styling",
+      "url": "/styling-panel.js",
+      "integrity": "sha256-JpjSbii/Pq3ijn0h1gvOZ+1lLBwNZ2iUDi1Hg1BlGT4=",
+      "ignoreIntegrity": false
+    },
+    {
+      "kind": "builder",
+      "tag": "wzeller-ui5-datepicker-builder",
+      "url": "/builder-panel.js",
+      "integrity": "sha256-jldieuW/bibEHdxgCYEbZB6M6nuPg2A7pd5hL0Xogvg=",
+      "ignoreIntegrity": false
+    }
+  ],
+  "properties": {
+    "width": {
+      "type": "integer",
+      "description": "Initiale Breite der Widget-Instanz in Pixeln.",
+      "default": 192
+    },
+    "dateValue": {
+      "type": "Date",
+      "description": "Ausgewähltes Datum oder Startdatum eines Datumsbereichs."
+    },
+    "secondDateValue": {
+      "type": "Date",
+      "description": "Enddatum eines Datumsbereichs."
+    },
+    "format": {
+      "type": "string",
+      "description": "Anzeigeformat des Datums.",
+      "default": "dd.MM.yyyy"
+    },
+    "enablerange": {
+      "type": "boolean",
+      "description": "Aktiviert die Auswahl eines Datumsbereichs.",
+      "default": false
+    },
+    "minDateValue": {
+      "type": "Date",
+      "description": "Frühestes auswählbares Datum."
+    },
+    "maxDateValue": {
+      "type": "Date",
+      "description": "Spätestes auswählbares Datum."
+    },
+    "useTextColor": {
+      "type": "boolean",
+      "description": "Aktiviert eine individuelle Textfarbe.",
+      "default": false
+    },
+    "textColor": {
+      "type": "string",
+      "description": "Individuelle Textfarbe im Format #RRGGBB.",
+      "default": "#1D2D3E"
+    },
+    "useBackgroundColor": {
+      "type": "boolean",
+      "description": "Aktiviert eine individuelle Hintergrundfarbe.",
+      "default": false
+    },
+    "backgroundColor": {
+      "type": "string",
+      "description": "Individuelle Hintergrundfarbe im Format #RRGGBB.",
+      "default": "#FFFFFF"
+    }
+  },
+  "methods": {
+    "clear": {
+      "description": "Entfernt das ausgewählte Datum beziehungsweise den Datumsbereich.",
+      "parameters": []
+    },
+    "getDateValue": {
+      "returnType": "Date",
+      "description": "Liefert das ausgewählte Datum oder das Startdatum.",
+      "parameters": []
+    },
+    "setDateValue": {
+      "description": "Setzt das ausgewählte Datum oder das Startdatum.",
+      "parameters": [
+        {
+          "name": "dv",
+          "type": "Date",
+          "description": "Das neue Datum."
+        }
+      ]
+    },
+    "getSecondDateValue": {
+      "returnType": "Date",
+      "description": "Liefert das Enddatum eines Datumsbereichs.",
+      "parameters": []
+    },
+    "setSecondDateValue": {
+      "description": "Setzt das Enddatum bei aktivierter Bereichsauswahl.",
+      "parameters": [
+        {
+          "name": "dv",
+          "type": "Date",
+          "description": "Das neue Enddatum."
+        }
+      ]
+    },
+    "isRangeEnabled": {
+      "returnType": "boolean",
+      "description": "Gibt an, ob die Bereichsauswahl aktiviert ist.",
+      "parameters": []
+    },
+    "getMinimumDateValue": {
+      "returnType": "Date",
+      "description": "Liefert das früheste auswählbare Datum.",
+      "parameters": []
+    },
+    "setMinimumDateValue": {
+      "description": "Setzt das früheste auswählbare Datum.",
+      "parameters": [
+        {
+          "name": "dv",
+          "type": "Date",
+          "description": "Das neue Minimaldatum."
+        }
+      ]
+    },
+    "clearMinimumDateValue": {
+      "description": "Entfernt die untere Datumsgrenze.",
+      "parameters": []
+    },
+    "getMaximumDateValue": {
+      "returnType": "Date",
+      "description": "Liefert das späteste auswählbare Datum.",
+      "parameters": []
+    },
+    "setMaximumDateValue": {
+      "description": "Setzt das späteste auswählbare Datum.",
+      "parameters": [
+        {
+          "name": "dv",
+          "type": "Date",
+          "description": "Das neue Maximaldatum."
+        }
+      ]
+    },
+    "clearMaximumDateValue": {
+      "description": "Entfernt die obere Datumsgrenze.",
+      "parameters": []
+    },
+    "setState": {
+      "description": "Setzt den ValueState und einen optionalen Meldungstext.",
+      "parameters": [
+        {
+          "name": "state",
+          "type": "string",
+          "description": "None, Success, Warning, Error oder Information."
+        },
+        {
+          "name": "stateText",
+          "type": "string",
+          "description": "Optionaler Meldungstext."
+        }
+      ]
+    },
+    "getState": {
+      "returnType": "string",
+      "description": "Liefert den aktuellen ValueState.",
+      "parameters": []
+    },
+    "clearState": {
+      "description": "Setzt ValueState und Meldungstext zurück.",
+      "parameters": []
+    }
+  },
+  "events": {
+    "onChange": {
+      "description": "Wird ausgelöst, wenn der Benutzer eine gültige Datumsauswahl ändert."
+    }
+  }
+}

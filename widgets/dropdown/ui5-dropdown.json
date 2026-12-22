@@ -1,0 +1,135 @@
+{
+  "id": "wzeller.ui5.dropdown",
+  "version": "26.12.1",
+  "name": "UI5 Dropdown",
+  "description": "Dropdown auf Basis des SAPUI5-Controls sap.m.Select mit gruppierbaren Einträgen und optionalen individuellen Farben.",
+  "newInstancePrefix": "Dropdown",
+  "vendor": "Wolfgang Zeller",
+  "eula": "",
+  "license": "ISC",
+  "icon": "https://tablericons.com/icons/outline/select.svg",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "wzeller-ui5-dropdown",
+      "url": "/ui5-dropdown.js",
+      "integrity": "sha256-7EYKUCYdUdPCvw1NE0/r3ih47H1tQat4N3GU/gyAiYs=",
+      "ignoreIntegrity": false
+    },
+    {
+      "kind": "styling",
+      "tag": "wzeller-ui5-dropdown-styling",
+      "url": "/styling-panel.js",
+      "integrity": "sha256-EGuSEG116ggJnUhOBaqU9CsBXLb+gumrYNvQFY0wSDM=",
+      "ignoreIntegrity": false
+    },
+    {
+      "kind": "builder",
+      "tag": "wzeller-ui5-dropdown-builder",
+      "url": "/builder-panel.js",
+      "integrity": "sha256-ofSfLV2SClkvHT5kNtqQZa1Cw2AV62/qs5yizmNGyCM=",
+      "ignoreIntegrity": false
+    }
+  ],
+  "properties": {
+    "width": {
+      "type": "integer",
+      "default": 280,
+      "description": "Initiale Breite der Widget-Instanz in Pixeln."
+    },
+    "items": {
+      "type": "string",
+      "description": "JSON-Array mit Eintrag-ID, Text und optionaler Gruppe.",
+      "default": "[{\"key\":\"value-1\",\"text\":\"Wert 1\",\"group\":\"Gruppe 1\"},{\"key\":\"value-2\",\"text\":\"Wert 2\",\"group\":\"Gruppe 1\"},{\"key\":\"value-3\",\"text\":\"Wert 3\",\"group\":\"Gruppe 2\"}]"
+    },
+    "selectedKey": {
+      "type": "string",
+      "description": "Key des ausgewählten Eintrags.",
+      "default": "value-1"
+    },
+    "selectedText": {
+      "type": "string",
+      "description": "Text des ausgewählten Eintrags.",
+      "default": "Wert 1"
+    },
+    "useTextColor": {
+      "type": "boolean",
+      "description": "Aktiviert eine individuelle Textfarbe.",
+      "default": false
+    },
+    "textColor": {
+      "type": "string",
+      "description": "Individuelle Textfarbe im Format #RRGGBB.",
+      "default": "#1D2D3E"
+    },
+    "useBackgroundColor": {
+      "type": "boolean",
+      "description": "Aktiviert eine individuelle Hintergrundfarbe.",
+      "default": false
+    },
+    "backgroundColor": {
+      "type": "string",
+      "description": "Individuelle Hintergrundfarbe im Format #RRGGBB.",
+      "default": "#FFFFFF"
+    }
+  },
+  "methods": {
+    "getSelectedKey": {
+      "returnType": "string",
+      "description": "Returns the key of the selected item in the dropdown.",
+      "parameters": []
+    },
+    "setSelectedKey": {
+      "description": "Selects an item in the dropdown.",
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string"
+        }
+      ]
+    },
+    "getSelectedText": {
+      "returnType": "string",
+      "description": "Returns the text of the selected item in the dropdown.",
+      "parameters": []
+    },
+    "addItem": {
+      "description": "Adds a new item to the dropdown. If the key or the text already exists, this operation is ignored. The group parameter can be used to assign the item to a group.",
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "Unique key of the item."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "Optional text of the item."
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "description": "Optional group name."
+        }
+      ]
+    },
+    "removeItem": {
+      "description": "Removes an item from the dropdown.",
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string"
+        }
+      ]
+    },
+    "removeAllItems": {
+      "description": "Removes all items from the dropdown.",
+      "parameters": []
+    }
+  },
+  "events": {
+    "onSelect": {
+      "description": "Wird ausgelöst, wenn ein anderer Eintrag ausgewählt wird. Die Event-Details enthalten key und text."
+    }
+  }
+}
