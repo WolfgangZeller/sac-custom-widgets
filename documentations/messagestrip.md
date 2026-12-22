@@ -4,11 +4,11 @@
 
 Das Widget verwendet `sap.m.MessageStrip` für semantische Meldungen (Information, Success, Warning und Error). Es übernimmt die Farben des aktiven SAP-Themes und besitzt eine eigene skalierbare Widget-Fläche.
 
-**Builder:** Meldungstyp, Meldungstext, Icon-Anzeige, Auswahl „Standard-Meldungstypicon“ oder „Eigenes Icon“, Schließen-Button, Sichtbarkeit der Meldung. Bei aktivierter Icon-Anzeige erscheint die Auswahl „Icon“. Das Feld „Icon-URI“ wird ausschließlich bei „Eigenes Icon“ angezeigt. Solange die URI leer ist, erscheint das Standard-Icon. Der Wechsel zurück zum Standard-Modus deaktiviert die eigene URI, behält sie aber für einen späteren erneuten Wechsel bei.
+**Builder:** Meldungstyp, Meldungstext, die Auswahl „Icon“ mit „Standard-Icon“ (Standardwert), „Eigenes Icon“ und „Kein Icon“, Schließen-Button und Sichtbarkeit der Meldung. Das Feld „Icon-URI“ wird ausschließlich bei „Eigenes Icon“ angezeigt. Solange die URI leer ist, erscheint das Standard-Icon. Bei „Kein Icon“ ist die Icon-Anzeige vollständig deaktiviert. Ein Moduswechsel behält die eingegebene eigene URI für die erneute Auswahl von „Eigenes Icon“ bei.
 
 **Styling:** Eigener Rahmen und Innen-/Außenabstände. Die semantischen Meldungsfarben werden nicht überschrieben. Nach dem Schließen kann die Meldung mit `showMessage()` wieder angezeigt werden. Die Sichtbarkeit des SAC-Containers bleibt unabhängig.
 
-Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben können einzeln auf den Theme-Standard zurückgesetzt werden. Rahmenbreite, Eckenradius und Farbe werden nur bei aktivem Rahmenstil angezeigt. Das Widget passt seine Breite und Höhe an den SAC-Container an; das Control füllt die nach Rahmen und Abständen verbleibende Fläche. Innenabstand standardmäßig 8 px je Seite, Außenabstand 0 px.
+Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben können einzeln auf den Theme-Standard zurückgesetzt werden. Rahmenbreite, Eckenradius und Farbe werden nur bei aktivem Rahmenstil angezeigt. Das Widget passt seine Breite und Höhe an den SAC-Container an; das Control füllt die nach Rahmen und Abständen verbleibende Fläche. Innen- und Außenabstand standardmäßig 0 px je Seite. Initiale SAC-Containergröße: 500 × 32 px (Breite × Höhe).
 
 ## 2. Methoden
 
@@ -18,11 +18,11 @@ Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben k�
 | `setText(text: string)` | `void` | Setzt: Meldungstext. |
 | `getType()` | `string` | Liefert: Meldungstyp: Information, Success, Warning oder Error. |
 | `setType(type: string)` | `void` | Setzt: Meldungstyp: Information, Success, Warning oder Error. |
-| `getShowIcon()` | `boolean` | Liefert: Anzeige des Meldungs-Icons. |
-| `setShowIcon(showIcon: boolean)` | `void` | Setzt: Anzeige des Meldungs-Icons. |
+| `getIconMode()` | `string` | Liefert: Icon-Modus: standard (Standard-Icon), custom (Eigenes Icon) oder none (Kein Icon). |
+| `setIconMode(iconMode: string)` | `void` | Setzt: Icon-Modus: standard (Standard-Icon), custom (Eigenes Icon) oder none (Kein Icon). |
 | `getShowCloseButton()` | `boolean` | Liefert: Anzeige des Schließen-Buttons. |
 | `setShowCloseButton(showCloseButton: boolean)` | `void` | Setzt: Anzeige des Schließen-Buttons. |
-| `getCustomIcon()` | `string` | Liefert die aktive eigene SAP-Icon-URI; im Standard-Modus leer. |
+| `getCustomIcon()` | `string` | Liefert die aktive eigene SAP-Icon-URI; in den Modi standard und none leer. |
 | `setCustomIcon(customIcon: string)` | `void` | Setzt die eigene SAP-Icon-URI und aktiviert den Modus Eigenes Icon; leer stellt den Standard-Modus wieder her. |
 | `isMessageVisible()` | `boolean` | Gibt an, ob die Meldung sichtbar ist. |
 | `showMessage()` | `void` | Zeigt die Meldung erneut an. |
@@ -33,7 +33,7 @@ Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben k�
 ```javascript
 MessageStrip_1.setText("Daten wurden erfolgreich geladen.");
 MessageStrip_1.setType("Success");
-MessageStrip_1.setShowIcon(true);
+MessageStrip_1.setIconMode("standard");
 MessageStrip_1.showMessage();
 ```
 
@@ -51,3 +51,4 @@ Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor
 |---|---|---|---|
 | – | 22.12.2026 | 0.1.0 | Erster Entwicklungsstand nach den aktuellen Projektstandards. Noch kein produktiver Release. |
 | – | 22.12.2026 | 0.2.0 | Containergröße und bedingte Icon-Auswahl. |
+| – | 22.12.2026 | 0.3.0 | Icon-Auswahl Standard-Icon, Eigenes Icon und Kein Icon; neue initiale Größe 500 × 32 px; Innenabstand 0 px. |

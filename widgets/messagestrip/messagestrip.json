@@ -1,6 +1,6 @@
 {
   "id": "wzeller.messagestrip",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "MessageStrip",
   "description": "SAPUI5 MessageStrip für semantische Meldungen mit konfigurierbarem Text, Icon und Schließen-Button.",
   "newInstancePrefix": "MessageStrip",
@@ -35,12 +35,12 @@
     "width": {
       "type": "integer",
       "description": "Initiale Widget-Breite in Pixeln.",
-      "default": 480
+      "default": 500
     },
     "height": {
       "type": "integer",
       "description": "Initiale Widget-Höhe in Pixeln.",
-      "default": 80
+      "default": 32
     },
     "type": {
       "type": "string",
@@ -52,14 +52,9 @@
       "description": "Meldungstext.",
       "default": ""
     },
-    "showIcon": {
-      "type": "boolean",
-      "description": "Anzeige des Meldungs-Icons.",
-      "default": true
-    },
     "iconMode": {
       "type": "string",
-      "description": "Icon-Modus: standard (Meldungstypicon) oder custom (eigenes SAP-Icon).",
+      "description": "Icon-Modus: standard (Standard-Icon), custom (Eigenes Icon) oder none (Kein Icon).",
       "default": "standard"
     },
     "showCloseButton": {
@@ -105,22 +100,22 @@
     "paddingLeft": {
       "type": "integer",
       "description": "Innenabstand links in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingTop": {
       "type": "integer",
       "description": "Innenabstand oben in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingRight": {
       "type": "integer",
       "description": "Innenabstand rechts in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingBottom": {
       "type": "integer",
       "description": "Innenabstand unten in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "marginLeft": {
       "type": "integer",
@@ -172,17 +167,17 @@
         }
       ]
     },
-    "getShowIcon": {
-      "description": "Liefert: Anzeige des Meldungs-Icons.",
-      "returnType": "boolean"
+    "getIconMode": {
+      "description": "Liefert: Icon-Modus: standard (Standard-Icon), custom (Eigenes Icon) oder none (Kein Icon).",
+      "returnType": "string"
     },
-    "setShowIcon": {
-      "description": "Setzt: Anzeige des Meldungs-Icons.",
+    "setIconMode": {
+      "description": "Setzt: Icon-Modus: standard (Standard-Icon), custom (Eigenes Icon) oder none (Kein Icon).",
       "parameters": [
         {
-          "name": "showIcon",
-          "type": "boolean",
-          "description": "Setzt: Anzeige des Meldungs-Icons."
+          "name": "iconMode",
+          "type": "string",
+          "description": "Setzt: Icon-Modus: standard (Standard-Icon), custom (Eigenes Icon) oder none (Kein Icon)."
         }
       ]
     },
@@ -201,7 +196,7 @@
       ]
     },
     "getCustomIcon": {
-      "description": "Liefert die aktive eigene SAP-Icon-URI; im Standard-Modus leer.",
+      "description": "Liefert die aktive eigene SAP-Icon-URI; in den Modi standard und none leer.",
       "returnType": "string"
     },
     "setCustomIcon": {

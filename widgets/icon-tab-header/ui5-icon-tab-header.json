@@ -1,6 +1,6 @@
 {
   "id": "wzeller.ui5.icon.tab.header",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "UI5 Icon Tab Header",
   "description": "SAPUI5 IconTabHeader mit im Builder konfigurierbaren Tabs und Unter-Tabs, ohne eigenen Content-Bereich.",
   "newInstancePrefix": "UI5IconTabHeader",
@@ -40,7 +40,7 @@
     "height": {
       "type": "integer",
       "description": "Initiale Widget-Höhe in Pixeln.",
-      "default": 96
+      "default": 48
     },
     "tabs": {
       "type": "string",
@@ -130,22 +130,22 @@
     "paddingLeft": {
       "type": "integer",
       "description": "Innenabstand links in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingTop": {
       "type": "integer",
       "description": "Innenabstand oben in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingRight": {
       "type": "integer",
       "description": "Innenabstand rechts in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingBottom": {
       "type": "integer",
       "description": "Innenabstand unten in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "marginLeft": {
       "type": "integer",

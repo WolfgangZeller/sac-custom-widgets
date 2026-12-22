@@ -1,6 +1,6 @@
 {
   "id": "wzeller.ui5.dropdown",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "UI5 Dropdown",
   "description": "SAPUI5 Select mit gruppierbaren Einträgen, optionaler leerer Auswahl und individuellen Styling-Einstellungen.",
   "newInstancePrefix": "Dropdown",
@@ -35,12 +35,12 @@
     "width": {
       "type": "integer",
       "description": "Initiale Widget-Breite in Pixeln.",
-      "default": 280
+      "default": 192
     },
     "height": {
       "type": "integer",
       "description": "Initiale Widget-Höhe in Pixeln.",
-      "default": 64
+      "default": 32
     },
     "items": {
       "type": "string",
@@ -110,22 +110,22 @@
     "paddingLeft": {
       "type": "integer",
       "description": "Innenabstand links in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingTop": {
       "type": "integer",
       "description": "Innenabstand oben in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingRight": {
       "type": "integer",
       "description": "Innenabstand rechts in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "paddingBottom": {
       "type": "integer",
       "description": "Innenabstand unten in px (0–100).",
-      "default": 8
+      "default": 0
     },
     "marginLeft": {
       "type": "integer",

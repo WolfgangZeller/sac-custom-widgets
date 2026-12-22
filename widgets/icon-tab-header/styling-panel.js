@@ -1,7 +1,7 @@
 (function () {
     "use strict";
     const TAG="wzeller-ui5-icon-tab-header-styling-0";
-    const DEFAULTS={"useTabTextSize":false,"tabTextSize":14,"useTabIconSize":false,"tabIconSize":24,"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useActiveTabColor":false,"activeTabColor":"#0070F2","borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+    const DEFAULTS={"useTabTextSize":false,"tabTextSize":14,"useTabIconSize":false,"tabIconSize":24,"useTextColor":false,"textColor":"#1D2D3E","useBackgroundColor":false,"backgroundColor":"#FFFFFF","useActiveTabColor":false,"activeTabColor":"#0070F2","borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":0,"paddingTop":0,"paddingRight":0,"paddingBottom":0,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
     const LAYOUT=[{"key":"useTabTextSize","label":"Individuelle Schriftgröße","type":"boolean"},{"key":"tabTextSize","label":"Schriftgröße","type":"number","min":10,"max":24,"visibleIf":"useTabTextSize"},{"key":"useTabIconSize","label":"Individuelle Icongröße","type":"boolean"},{"key":"tabIconSize","label":"Icongröße","type":"number","min":12,"max":48,"visibleIf":"useTabIconSize"}];
     const SECTIONS=["text","background","spacing"];
     const TEXT_DESCRIPTORS=[{"key":"textColor","flag":"useTextColor","label":"Text- und Iconfarbe","type":"color"},{"key":"activeTabColor","flag":"useActiveTabColor","label":"Farbe des aktiven Tabs","type":"color"}];
@@ -166,7 +166,7 @@ const PanelTemplate = (() => {
     const standardDefaults = Object.freeze({
         useTextColor: false, textColor: "#1D2D3E",
         useBackgroundColor: false, backgroundColor: "#FFFFFF",
-        paddingLeft: 8, paddingTop: 8, paddingRight: 8, paddingBottom: 8,
+        paddingLeft: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0,
         marginLeft: 0, marginTop: 0, marginRight: 0, marginBottom: 0,
         borderStyle: "none", borderWidth: 1, borderRadius: 0,
         useBorderColor: false, borderColor: "#556B81"

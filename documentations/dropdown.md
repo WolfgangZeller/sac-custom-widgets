@@ -10,7 +10,7 @@ Das Widget verwendet `sap.m.Select` mit Einzelauswahl und optionalen Gruppenübe
 
 Der benutzerdefinierte SAC-Typ `DropdownItem` enthält `key: string`, `text: string` und optional `group: string`. Die zurückgegebenen Datensätze sind unabhängig von der UI5-Control-Instanz.
 
-Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben können einzeln auf den Theme-Standard zurückgesetzt werden. Rahmenbreite, Eckenradius und Farbe werden nur bei aktivem Rahmenstil angezeigt. Das Widget passt seine Breite und Höhe an den SAC-Container an; das Control füllt die nach Rahmen und Abständen verbleibende Fläche. Innenabstand standardmäßig 8 px je Seite, Außenabstand 0 px.
+Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben können einzeln auf den Theme-Standard zurückgesetzt werden. Rahmenbreite, Eckenradius und Farbe werden nur bei aktivem Rahmenstil angezeigt. Das Widget passt seine Breite und Höhe an den SAC-Container an; das Control füllt die nach Rahmen und Abständen verbleibende Fläche. Innen- und Außenabstand standardmäßig 0 px je Seite. Initiale SAC-Containergröße: 192 × 32 px (Breite × Höhe).
 
 ## 2. Methoden
 
@@ -50,3 +50,4 @@ Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor
 |---|---|---|---|
 | – | 22.12.2026 | 0.1.0 | Erster Entwicklungsstand nach den aktuellen Projektstandards. Noch kein produktiver Release. |
 | – | 22.12.2026 | 0.2.0 | Containergröße und gruppierte Builder-Einstellungen. |
+| – | 22.12.2026 | 0.3.0 | Neue initiale Größe 192 × 32 px; Innenabstand 0 px. |

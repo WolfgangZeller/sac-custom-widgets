@@ -1,7 +1,7 @@
 (function () {
     "use strict";
     const TAG="wzeller-messagestrip-styling-0";
-    const DEFAULTS={"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+    const DEFAULTS={"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":0,"paddingTop":0,"paddingRight":0,"paddingBottom":0,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
     const LAYOUT=[];
     const SECTIONS=["spacing"];
     const TEXT_DESCRIPTORS=[];
@@ -166,7 +166,7 @@ const PanelTemplate = (() => {
     const standardDefaults = Object.freeze({
         useTextColor: false, textColor: "#1D2D3E",
         useBackgroundColor: false, backgroundColor: "#FFFFFF",
-        paddingLeft: 8, paddingTop: 8, paddingRight: 8, paddingBottom: 8,
+        paddingLeft: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0,
         marginLeft: 0, marginTop: 0, marginRight: 0, marginBottom: 0,
         borderStyle: "none", borderWidth: 1, borderRadius: 0,
         useBorderColor: false, borderColor: "#556B81"

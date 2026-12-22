@@ -1,8 +1,8 @@
 (function () {
     "use strict";
     const TAG="wzeller-messagestrip-0";
-    const DEFAULTS={"type":"Information","text":"","showIcon":true,"iconMode":"standard","showCloseButton":false,"customIcon":"","messageVisible":true};
-    const STYLE={"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
+    const DEFAULTS={"type":"Information","text":"","iconMode":"standard","showCloseButton":false,"customIcon":"","messageVisible":true};
+    const STYLE={"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":0,"paddingTop":0,"paddingRight":0,"paddingBottom":0,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
     // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
     const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
     const bool = value => value === true || value === "true";
@@ -223,7 +223,7 @@
                 if (!TYPES.includes(v)) throw new Error("Unbekannter Meldungstyp: " + v);
                 next[k] = v;
             } else if (k === "iconMode") {
-                if (!["standard","custom"].includes(v)) throw new Error("Unbekannter Icon-Modus: " + v);
+                if (!["standard","custom","none"].includes(v)) throw new Error("Unbekannter Icon-Modus: " + v);
                 next[k] = v;
             } else if (k === "customIcon") {
                 const icon = string(v).trim();
@@ -248,7 +248,7 @@
             const c = this._control;
             c.setType(p.type);
             c.setText(p.text);
-            c.setShowIcon(p.showIcon);
+            c.setShowIcon(p.iconMode!=="none");
             c.setShowCloseButton(p.showCloseButton);
             c.setCustomIcon(p.iconMode==="custom" ? p.customIcon : ""); // Empty string restores the semantic UI5 icon.
             c.setVisible(p.messageVisible);
@@ -258,8 +258,8 @@
         setText(text) { this._set({text}); }
         getType() { return this._props.type; }
         setType(type) { this._set({type}); }
-        getShowIcon() { return this._props.showIcon; }
-        setShowIcon(showIcon) { this._set({showIcon}); }
+        getIconMode() { return this._props.iconMode; }
+        setIconMode(iconMode) { this._set({iconMode}); }
         getShowCloseButton() { return this._props.showCloseButton; }
         setShowCloseButton(showCloseButton) { this._set({showCloseButton}); }
         getCustomIcon() { return this._props.iconMode==="custom" ? this._props.customIcon : ""; }
