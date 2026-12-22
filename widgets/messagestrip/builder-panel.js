@@ -1,7 +1,7 @@
 (function () {
     "use strict";
     const TAG="wzeller-messagestrip-builder-0";
-    const DEFAULTS={"type":"Information","text":"","showIcon":true,"showCloseButton":false,"customIcon":"","messageVisible":true};
+    const DEFAULTS={"type":"Information","text":"","showIcon":true,"iconMode":"standard","showCloseButton":false,"customIcon":"","messageVisible":true};
     // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
     const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
     const bool = value => value === true || value === "true";
@@ -183,6 +183,9 @@
             if (k === "type") {
                 if (!TYPES.includes(v)) throw new Error("Unbekannter Meldungstyp: " + v);
                 next[k] = v;
+            } else if (k === "iconMode") {
+                if (!["standard","custom"].includes(v)) throw new Error("Unbekannter Icon-Modus: " + v);
+                next[k] = v;
             } else if (k === "customIcon") {
                 const icon = string(v).trim();
                 if (icon && !/^sap-icon:\/\/[\w-]+(?:\/[\w-]+)?$/.test(icon)) throw new Error("Ungültige SAP-Icon-URI: " + icon);
@@ -201,21 +204,25 @@
             this._type = dropdown(ui, TYPES.map(t=>[t,({Information:"Information",Success:"Erfolg",Warning:"Warnung",Error:"Fehler"})[t]]),p.type,type=>this._commit({type}));
             this._text = new TextArea({width:"100%",rows:3,value:p.text,change:e=>this._commit({text:e.getSource().getValue()})});
             this._showIcon = check(ui,"Icon anzeigen",p.showIcon,showIcon=>this._commit({showIcon}));
+            this._iconMode = dropdown(ui,[["standard","Standard-Meldungstypicon"],["custom","Eigenes Icon"]],p.iconMode,iconMode=>this._commit({iconMode}));
+            this._iconModeGroup = field(ui,"Icon",this._iconMode);
             this._icon = input(ui,p.customIcon,(customIcon,c)=>{
                 try { messageProps(this._props,{customIcon}); c.setValueState("None"); this._commit({customIcon}); }
                 catch(error) { invalid(c,error.message); }
             },{placeholder:"sap-icon://..."});
-            this._iconGroup = field(ui,"Icon (optional)",this._icon);
-            this._iconGroup.setVisible(p.showIcon);
+            this._iconGroup = field(ui,"Icon-URI",this._icon);
+            this._iconModeGroup.setVisible(p.showIcon);
+            this._iconGroup.setVisible(p.showIcon && p.iconMode==="custom");
             this._close = check(ui,"Schließen-Button anzeigen",p.showCloseButton,showCloseButton=>this._commit({showCloseButton}));
             this._visible = check(ui,"Meldung anzeigen",p.messageVisible,messageVisible=>this._commit({messageVisible}));
-            return box(ui,[field(ui,"Meldungstyp",this._type),field(ui,"Meldungstext",this._text),this._showIcon,this._iconGroup,this._close,this._visible]);
+            return box(ui,[field(ui,"Meldungstyp",this._type),field(ui,"Meldungstext",this._text),this._showIcon,this._iconModeGroup,this._iconGroup,this._close,this._visible]);
         }
         _sync() {
             const p=this._props;
             this._type.setSelectedKey(p.type); this._text.setValue(p.text);
-            this._showIcon.setSelected(p.showIcon); this._icon.setValue(p.customIcon);
-            this._icon.setValueState("None"); this._iconGroup.setVisible(p.showIcon);
+            this._showIcon.setSelected(p.showIcon); this._iconMode.setSelectedKey(p.iconMode); this._icon.setValue(p.customIcon);
+            this._icon.setValueState("None"); this._iconModeGroup.setVisible(p.showIcon);
+            this._iconGroup.setVisible(p.showIcon && p.iconMode==="custom");
             this._close.setSelected(p.showCloseButton); this._visible.setSelected(p.messageVisible);
         }
     }

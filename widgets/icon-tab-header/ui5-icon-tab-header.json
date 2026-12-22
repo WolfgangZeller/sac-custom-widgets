@@ -1,6 +1,6 @@
 {
   "id": "wzeller.ui5.icon.tab.header",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "UI5 Icon Tab Header",
   "description": "SAPUI5 IconTabHeader mit im Builder konfigurierbaren Tabs und Unter-Tabs, ohne eigenen Content-Bereich.",
   "newInstancePrefix": "UI5IconTabHeader",

@@ -1,7 +1,7 @@
 (function () {
     "use strict";
     const TAG="wzeller-messagestrip-0";
-    const DEFAULTS={"type":"Information","text":"","showIcon":true,"showCloseButton":false,"customIcon":"","messageVisible":true};
+    const DEFAULTS={"type":"Information","text":"","showIcon":true,"iconMode":"standard","showCloseButton":false,"customIcon":"","messageVisible":true};
     const STYLE={"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":8,"paddingTop":8,"paddingRight":8,"paddingBottom":8,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
     // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
     const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
@@ -68,14 +68,15 @@
         constructor() {
             super();
             this._props = {...DEFAULTS, ...STYLE};
+            this._size = {width:null, height:null};
             this._outer = document.createElement("div");
             this._surface = document.createElement("div");
             this._mount = document.createElement("div");
             this._surface.appendChild(this._mount);
             this._outer.appendChild(this._surface);
-            Object.assign(this._outer.style, {width:"100%", height:"100%", boxSizing:"border-box"});
-            Object.assign(this._surface.style, {width:"100%", height:"100%", boxSizing:"border-box", overflow:"auto"});
-            Object.assign(this._mount.style, {width:"100%", boxSizing:"border-box"});
+            Object.assign(this._outer.style, {width:"100%", height:"100%", minWidth:"0", minHeight:"0", boxSizing:"border-box"});
+            Object.assign(this._surface.style, {width:"100%", height:"100%", minWidth:"0", minHeight:"0", boxSizing:"border-box", overflow:"auto"});
+            Object.assign(this._mount.style, {width:"100%", height:"100%", minWidth:"0", minHeight:"0", boxSizing:"border-box"});
             this._epoch = 0;
             this._control = null;
             this._ui = null;
@@ -84,9 +85,14 @@
         connectedCallback() {
             this._active = true;
             const epoch = ++this._epoch;
-            Object.assign(this.style, {display:"block", width:"100%", height:"100%", boxSizing:"border-box"});
+            Object.assign(this.style, {display:"block", width:"100%", height:"100%", minWidth:"0", minHeight:"0", boxSizing:"border-box"});
             if (!this.contains(this._outer)) this.appendChild(this._outer);
+            this._applySize();
             this._applyFrame();
+            if (typeof ResizeObserver === "function" && !this._resizeObserver) {
+                this._resizeObserver = new ResizeObserver(() => guard(() => this._fitControl()));
+                this._resizeObserver.observe(this._mount);
+            }
             load([...MODULES, "sap/ui/core/theming/Parameters"]).then(ui => {
                 if (!this._active || epoch !== this._epoch || !this.isConnected) return;
                 this._ui = ui;
@@ -112,6 +118,7 @@
         _disconnect() {
             this._active = false;
             ++this._epoch;
+            if (this._resizeObserver) { this._resizeObserver.disconnect(); this._resizeObserver = null; }
             if (this._detachTheme) { guard(this._detachTheme); this._detachTheme = null; }
             this._disposeControl();
             this._ui = null;
@@ -124,9 +131,36 @@
         onCustomWidgetAfterUpdate(patch) {
             // SAP Developer Guide 14.1: never dispatch propertiesChanged from lifecycle hooks.
             // Builder and script methods publish dependent properties in their own atomic patch.
-            guard(() => this._accept(patch || {}, false));
+            guard(() => {
+                const props = patch || {};
+                if (owns(props, "width") || owns(props, "height")) this._updateSize(props.width, props.height);
+                this._accept(props, false);
+            });
         }
-        onCustomWidgetResize() { guard(() => this._applyFrame()); }
+        onCustomWidgetResize(width, height) { guard(() => this._updateSize(width, height)); }
+        _updateSize(width, height) {
+            for (const [key,value] of [["width",width],["height",height]]) {
+                if (typeof value === "number" && Number.isFinite(value) && value >= 0) this._size[key] = value;
+            }
+            this._applySize();
+            this._fitControl();
+        }
+        _applySize() {
+            for (const key of ["width", "height"]) {
+                this.style[key] = this._size[key] === null ? "100%" : this._size[key] + "px";
+            }
+        }
+        _fitControl() {
+            const dom = this._control?.getDomRef();
+            if (!dom) return;
+            Object.assign(dom.style, {
+                width:"100%", height:"100%", minWidth:"0", minHeight:"0",
+                boxSizing:"border-box", margin:"0"
+            });
+            // For controls with fixed theme line heights, use the actual control content height.
+            if (dom.clientHeight > 0) dom.style.setProperty("--wzeller-fill-height", dom.clientHeight + "px");
+            else dom.style.removeProperty("--wzeller-fill-height");
+        }
         _accept(patch, notify) {
             const next = {...this._props, ...normalizeStyle(patch, STYLE)};
             this._normalize(next, allowed(patch, DEFAULTS));
@@ -142,6 +176,7 @@
             if (!this._active || !this._ui) return;
             try {
                 this._renderControl();
+                this._fitControl();
                 this._mount.removeAttribute("role");
             } catch (error) {
                 report(error);
@@ -170,10 +205,12 @@
                 borderRadius:frame ? p.borderRadius+"px" : "0px",
                 borderColor:p.useBorderColor ? p.borderColor : themeColor
             });
+            this._fitControl();
         }
         _place(control) {
             this._mount.replaceChildren();
             this._control = control;
+            control.addEventDelegate({onAfterRendering:() => guard(() => this._fitControl())});
             control.placeAt(this._mount);
         }
         _event(name) { this.dispatchEvent(new Event(name)); }
@@ -184,6 +221,9 @@
         for (const [k,v] of Object.entries(allowed(patch, DEFAULTS))) {
             if (k === "type") {
                 if (!TYPES.includes(v)) throw new Error("Unbekannter Meldungstyp: " + v);
+                next[k] = v;
+            } else if (k === "iconMode") {
+                if (!["standard","custom"].includes(v)) throw new Error("Unbekannter Icon-Modus: " + v);
                 next[k] = v;
             } else if (k === "customIcon") {
                 const icon = string(v).trim();
@@ -210,7 +250,7 @@
             c.setText(p.text);
             c.setShowIcon(p.showIcon);
             c.setShowCloseButton(p.showCloseButton);
-            c.setCustomIcon(p.customIcon); // Empty string restores the semantic UI5 icon.
+            c.setCustomIcon(p.iconMode==="custom" ? p.customIcon : ""); // Empty string restores the semantic UI5 icon.
             c.setVisible(p.messageVisible);
             this._surface.style.visibility = p.messageVisible ? "visible" : "hidden";
         }
@@ -222,8 +262,8 @@
         setShowIcon(showIcon) { this._set({showIcon}); }
         getShowCloseButton() { return this._props.showCloseButton; }
         setShowCloseButton(showCloseButton) { this._set({showCloseButton}); }
-        getCustomIcon() { return this._props.customIcon; }
-        setCustomIcon(customIcon) { this._set({customIcon}); }
+        getCustomIcon() { return this._props.iconMode==="custom" ? this._props.customIcon : ""; }
+        setCustomIcon(customIcon) { this._set({customIcon, iconMode:string(customIcon).trim() ? "custom" : "standard"}); }
         isMessageVisible() { return this._props.messageVisible; }
         showMessage() { this._set({messageVisible:true}); }
         hideMessage() { this._set({messageVisible:false}); }

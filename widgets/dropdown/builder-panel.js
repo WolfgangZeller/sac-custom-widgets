@@ -198,11 +198,11 @@
         if (!items.some(i=>i.key===p.selectedKey)) p.selectedKey = p.allowEmptySelection ? "" : items[0]?.key || "";
         return p;
     }
-    const MODULES=["sap/m/VBox","sap/m/HBox","sap/m/Label","sap/m/Select","sap/ui/core/Item","sap/m/Button","sap/m/CheckBox","sap/m/Input","sap/m/List","sap/m/StandardListItem"];
+    const MODULES=["sap/m/VBox","sap/m/HBox","sap/m/Label","sap/m/Select","sap/ui/core/Item","sap/m/Button","sap/m/CheckBox","sap/m/Input","sap/m/List","sap/m/StandardListItem","sap/m/Title"];
     class DropdownBuilder extends Panel {
         _normalize(previous,patch) { return dropdownProps(previous,patch); }
         _build() {
-            const [VBox,HBox,Label,Select,Item,Button,CheckBox,Input,List,StandardListItem]=this._ui;
+            const [VBox,HBox,Label,Select,Item,Button,CheckBox,Input,List,StandardListItem,Title]=this._ui;
             const ui={VBox,HBox,Label,Select,Item,Button,CheckBox,Input};
             const p=this._props, items=decodeItems(p.items);
             if (!items.some(i=>i.key===this._editing)) this._editing=items[0]?.key || "";
@@ -218,7 +218,7 @@
                 this._editing="value-"+n;
                 this._commit({items:JSON.stringify([...items,{key:this._editing,text:"Wert "+n,group:""}])});
             },{width:"100%"});
-            add.addStyleClass("sapUiSmallMarginTop");
+            add.addStyleClass("sapUiTinyMarginTop");
             const list=new List({width:"100%",mode:"SingleSelectMaster",includeItemInSelection:true,noDataText:"Keine Einträge",selectionChange:e=>guard(()=>{
                 const item=e.getParameter("listItem");
                 if(item){this._editing=item.data("key");this._render();}
@@ -227,7 +227,10 @@
                 const row=new StandardListItem({title:i.text,description:i.group || i.key,selected:i.key===this._editing});
                 row.data("key",i.key); list.addItem(row);
             }
-            const parts=[field(ui,"Vorausgewählter Eintrag",preset),empty,enabled,add,list];
+            const generalTitle=new Title({text:"Allgemeine Einstellungen",level:"H3",titleStyle:"H5",width:"100%"});
+            const entriesTitle=new Title({text:"Dropdown-Einträge",level:"H3",titleStyle:"H5",width:"100%"});
+            entriesTitle.addStyleClass("sapUiSmallMarginTop");
+            const parts=[generalTitle,field(ui,"Vorausgewählter Eintrag",preset),empty,enabled,entriesTitle,add,list];
             if (current) {
                 const edit=(key,value,c)=>{
                     try {

@@ -1,6 +1,6 @@
 {
   "id": "wzeller.messagestrip",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "MessageStrip",
   "description": "SAPUI5 MessageStrip für semantische Meldungen mit konfigurierbarem Text, Icon und Schließen-Button.",
   "newInstancePrefix": "MessageStrip",
@@ -57,6 +57,11 @@
       "description": "Anzeige des Meldungs-Icons.",
       "default": true
     },
+    "iconMode": {
+      "type": "string",
+      "description": "Icon-Modus: standard (Meldungstypicon) oder custom (eigenes SAP-Icon).",
+      "default": "standard"
+    },
     "showCloseButton": {
       "type": "boolean",
       "description": "Anzeige des Schließen-Buttons.",
@@ -64,7 +69,7 @@
     },
     "customIcon": {
       "type": "string",
-      "description": "Optionale SAP-Icon-URI; leer = Standard-Icon.",
+      "description": "SAP-Icon-URI für den Modus Eigenes Icon.",
       "default": ""
     },
     "messageVisible": {
@@ -196,16 +201,16 @@
       ]
     },
     "getCustomIcon": {
-      "description": "Liefert: Optionale SAP-Icon-URI; leer = Standard-Icon.",
+      "description": "Liefert die aktive eigene SAP-Icon-URI; im Standard-Modus leer.",
       "returnType": "string"
     },
     "setCustomIcon": {
-      "description": "Setzt: Optionale SAP-Icon-URI; leer = Standard-Icon.",
+      "description": "Setzt die eigene SAP-Icon-URI und aktiviert den Modus Eigenes Icon; leer stellt den Standard-Modus wieder her.",
       "parameters": [
         {
           "name": "customIcon",
           "type": "string",
-          "description": "Setzt: Optionale SAP-Icon-URI; leer = Standard-Icon."
+          "description": "Setzt die eigene SAP-Icon-URI und aktiviert den Modus Eigenes Icon; leer stellt den Standard-Modus wieder her."
         }
       ]
     },
