@@ -1,6 +1,6 @@
 {
   "id": "wzeller.filterbar",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "name": "UI5 Filterbar",
   "description": "Configurable SAPUI5 filter bar",
   "newInstancePrefix": "Filterbar",
@@ -107,7 +107,7 @@
     "borderRadius": {
       "type": "integer",
       "default": 0,
-      "description": "Widget corner radius in px (0–20), including when no border line is shown."
+      "description": "Widget corner radius in px (0–20), applied when a visible border style is selected; retained when style is none."
     },
     "useBorderColor": {
       "type": "boolean",

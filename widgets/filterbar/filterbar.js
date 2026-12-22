@@ -226,9 +226,11 @@
             }
             surface.backgroundColor=this._styleColor("useBackgroundColor","backgroundColor");
             const style=this._props.borderStyle;
-            surface.borderStyle=["none","solid","dashed","dotted"].includes(style)?style:STYLE_DEFAULTS.borderStyle;
+            const borderStyle=["none","solid","dashed","dotted"].includes(style)?style:STYLE_DEFAULTS.borderStyle;
+            surface.borderStyle=borderStyle;
             surface.borderWidth=this._styleNumber("borderWidth")+"px";
-            surface.borderRadius=this._styleNumber("borderRadius",20)+"px";
+            // "Kein" disables the entire frame; retain the saved radius for reactivation.
+            surface.borderRadius=(borderStyle==="none"?0:this._styleNumber("borderRadius",20))+"px";
             surface.borderColor=this._styleColor("useBorderColor","borderColor")||this._themeBorderColor();
             for(const label of this._labels.values())this._applyLabelColor(label);
             this._applyGaps();

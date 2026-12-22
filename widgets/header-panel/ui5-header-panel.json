@@ -1,6 +1,6 @@
 {
   "id": "wzeller.ui5.header.panel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "UI5 Header Panel",
   "description": "SAPUI5 header with title, optional subtitle, configurable gradients and SVG background patterns.",
   "vendor": "Wolfgang Zeller",
@@ -116,7 +116,7 @@
     "borderRadius": {
       "type": "integer",
       "default": 0,
-      "description": "Widget corner radius in px (0–20), including when no border line is shown."
+      "description": "Widget corner radius in px (0–20), applied when a visible border style is selected; retained when style is none."
     },
     "useBorderColor": {
       "type": "boolean",

@@ -861,7 +861,8 @@ class HeaderPanel extends HTMLElement{
       // The persisted frame encloses the background, patterns and content.
       s.borderStyle=v.borderStyle;
       s.borderWidth=v.borderWidth+"px";
-      s.borderRadius=v.borderRadius+"px";
+      // "Kein" disables the entire frame; retain the saved radius for reactivation.
+      s.borderRadius=(v.borderStyle==="none"?0:v.borderRadius)+"px";
       s.borderColor=v.useBorderColor?v.borderColor:this._themeBorderColor();
       const layers=patternLayers(v.backgroundPattern,this._surface.clientWidth,this._surface.clientHeight);
       p.display=layers.length?"block":"none";p.opacity=String(v.patternOpacity/100);

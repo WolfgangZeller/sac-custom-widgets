@@ -54,7 +54,7 @@
     const PanelTemplate = (() => {
         "use strict";
         const modules = [
-            "sap/m/VBox", "sap/m/HBox", "sap/m/Panel", "sap/m/Label",
+            "sap/m/VBox", "sap/m/HBox", "sap/m/Title", "sap/m/Label",
             "sap/m/CheckBox", "sap/m/Input", "sap/m/Select", "sap/ui/core/Item",
             "sap/m/Button", "sap/m/FlexItemData",
             "sap/ui/unified/ColorPickerPopover", "sap/m/Slider"
@@ -100,7 +100,7 @@
             return "#" + channels.map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
         }
         function build({ui, defaults, initial, layout = [], frame = [], sections = ["text", "background", "spacing"], onChange, onError}) {
-            const [VBox,HBox,Panel,Label,CheckBox,Input,Select,Item,Button,FlexItemData,ColorPickerPopover,Slider] = ui;
+            const [VBox,HBox,Title,Label,CheckBox,Input,Select,Item,Button,FlexItemData,ColorPickerPopover,Slider] = ui;
             const descriptors = [...layout, ...frame];
             const values = {...defaults};
             for (const key of Object.keys(defaults)) if (Object.prototype.hasOwnProperty.call(initial, key)) values[key] = normalize(key, initial[key], defaults, descriptors);
@@ -132,12 +132,10 @@
             }
             function section(title, content) {
                 if (!content.length) return;
-                const body = new VBox({width:"auto",items:content});
-                body.addStyleClass("sapUiTinyMarginBeginEnd");
-                body.addStyleClass("sapUiTinyMarginBottom");
-                const panel = new Panel({headerText:title,expandable:true,expanded:true,width:"100%",content:[body]});
-                panel.addStyleClass("sapUiNoContentPadding");
-                root.addItem(panel);
+                const heading = new Title({text:title,level:"H3",titleStyle:"H5",width:"100%"});
+                const group = new VBox({width:"100%",items:[heading,...content]});
+                group.addStyleClass("sapUiSmallMarginTop");
+                root.addItem(group);
             }
             function pair(a, b) {
                 a.setWidth("48%"); b.setWidth("48%");
@@ -210,6 +208,7 @@
                 const clear = new Button({icon:"sap-icon://reset",type:"Transparent",tooltip:"Theme-Standard wiederherstellen",press:()=>guard(()=>{picker.close();change({[flag]:false});})});
                 syncers.push(()=>{
                     input.setValue(values[flag]?values[key]:"");input.setValueState("None");clear.setEnabled(values[flag]);
+                    if(key==="borderColor"&&values.borderStyle==="none")picker.close();
                 });
                 const line=new HBox({width:"100%",alignItems:"Center",items:[input,clear]});
                 const group=new VBox({width:"100%",items:[new Label({text,labelFor:input,wrapping:true}),line]});
@@ -227,23 +226,23 @@
             section("Layout",layoutContent);
             if(sections.includes("text"))section("Text",[colorField("useTextColor","textColor","Textfarbe der Beschriftungen")]);
             if(sections.includes("background"))section("Hintergrund",[colorField("useBackgroundColor","backgroundColor","Hintergrundfarbe")]);
+            if(frame.length){
+                section("Rahmen",frame.map(item=>{
+                    const control=descriptorControl(item);
+                    if(item.key!=="borderStyle")syncers.push(()=>control.setVisible(values.borderStyle!=="none"));
+                    return control;
+                }));
+            }
             if(sections.includes("spacing")){
-                const group=(prefix,title)=>new VBox({items:[
+                const group=(prefix,title)=>new VBox({width:"100%",items:[
                     new Label({text:title,design:"Bold"}),
                     pair(numberField(prefix+"Left","Links"),numberField(prefix+"Top","Oben")),
                     pair(numberField(prefix+"Right","Rechts"),numberField(prefix+"Bottom","Unten"))
                 ]});
                 const inner=group("padding","Innenabstand"), outer=group("margin","Außenabstand");
+                inner.addStyleClass("sapUiTinyMarginTop");
                 outer.addStyleClass("sapUiSmallMarginTop");
-                const content=[];
-                if(frame.length){
-                    content.push(new VBox({width:"100%",items:[
-                        new Label({text:"Rahmen",design:"Bold"}),
-                        ...frame.map(descriptorControl)
-                    ]}));
-                    inner.addStyleClass("sapUiSmallMarginTop");
-                }
-                section("Rand",[...content,inner,outer]);
+                section("Rand",[inner,outer]);
             }
             sync();
             return {
