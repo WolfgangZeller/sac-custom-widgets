@@ -30,10 +30,10 @@ Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben k�
 ### Beispiel
 
 ```javascript
-Dropdown_1.addItem("de", "Deutschland", "Europa");
-Dropdown_1.setSelectedKey("de");
-var key = Dropdown_1.getSelectedKey();
-var text = Dropdown_1.getSelectedText();
+UI5Dropdown_1.addItem("de", "Deutschland", "Europa");
+UI5Dropdown_1.setSelectedKey("de");
+var key = UI5Dropdown_1.getSelectedKey();
+var text = UI5Dropdown_1.getSelectedText();
 ```
 
 ## 3. Events
@@ -51,3 +51,4 @@ Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor
 | – | 22.12.2026 | 0.1.0 | Erster Entwicklungsstand nach den aktuellen Projektstandards. Noch kein produktiver Release. |
 | – | 22.12.2026 | 0.2.0 | Containergröße und gruppierte Builder-Einstellungen. |
 | – | 22.12.2026 | 0.3.0 | Neue initiale Größe 192 × 32 px; Innenabstand 0 px. |
+| – | 22.12.2026 | 0.4.0 | Einheitliches Instanzpräfix UI5Dropdown. |

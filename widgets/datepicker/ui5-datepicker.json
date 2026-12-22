@@ -1,9 +1,9 @@
 {
   "id": "wzeller.ui5.datepicker",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "name": "UI5 Datepicker",
   "description": "SAPUI5 DatePicker oder DateRangeSelection für Tage, Monate oder Jahre mit optionalen Datumsgrenzen.",
-  "newInstancePrefix": "Datepicker",
+  "newInstancePrefix": "UI5Datepicker",
   "vendor": "Wolfgang Zeller",
   "eula": "",
   "license": "ISC",

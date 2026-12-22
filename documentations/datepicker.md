@@ -51,12 +51,12 @@ Der Styling-Reset setzt ausschließlich Styling-Eigenschaften zurück. Farben k�
 ### Beispiel
 
 ```javascript
-Datepicker_1.setMinDate("2026-01-01");
-Datepicker_1.setMaxDate("2026-12-31");
-Datepicker_1.setDateValue("2026-01-01");
+UI5Datepicker_1.setMinDate("2026-01-01");
+UI5Datepicker_1.setMaxDate("2026-12-31");
+UI5Datepicker_1.setDateValue("2026-01-01");
 // Bei konfigurierter Zeitraum-Auswahl:
-Datepicker_1.setSecondDateValue("2026-12-31");
-var zeitraum = Datepicker_1.getValue();
+UI5Datepicker_1.setSecondDateValue("2026-12-31");
+var zeitraum = UI5Datepicker_1.getValue();
 ```
 
 ## 3. Events
@@ -74,3 +74,4 @@ Programmatische Setter lösen das Anwender-Event nicht aus. Die Werte werden vor
 | – | 22.12.2026 | 0.1.0 | Erster Entwicklungsstand nach den aktuellen Projektstandards. Noch kein produktiver Release. |
 | – | 22.12.2026 | 0.2.0 | Containergröße für Einzelwert und Zeitraum. |
 | – | 22.12.2026 | 0.3.0 | Neue initiale Größe 192 × 32 px; Innenabstand 0 px. |
+| – | 22.12.2026 | 0.4.0 | Einheitliches Instanzpräfix UI5Datepicker. |

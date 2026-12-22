@@ -1,6 +1,6 @@
 (function () {
     "use strict";
-    const TAG="wzeller-messagestrip-styling-0";
+    const TAG="wzeller-ui5-messagestrip-styling-0";
     const DEFAULTS={"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":0,"paddingTop":0,"paddingRight":0,"paddingBottom":0,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
     const LAYOUT=[];
     const SECTIONS=["spacing"];

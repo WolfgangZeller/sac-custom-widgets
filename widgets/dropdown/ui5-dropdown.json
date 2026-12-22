@@ -1,9 +1,9 @@
 {
   "id": "wzeller.ui5.dropdown",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "name": "UI5 Dropdown",
   "description": "SAPUI5 Select mit gruppierbaren Einträgen, optionaler leerer Auswahl und individuellen Styling-Einstellungen.",
-  "newInstancePrefix": "Dropdown",
+  "newInstancePrefix": "UI5Dropdown",
   "vendor": "Wolfgang Zeller",
   "eula": "",
   "license": "ISC",

@@ -1,6 +1,6 @@
 (function () {
     "use strict";
-    const TAG="wzeller-messagestrip-0";
+    const TAG="wzeller-ui5-messagestrip-0";
     const DEFAULTS={"type":"Information","text":"","iconMode":"standard","showCloseButton":false,"customIcon":"","messageVisible":true};
     const STYLE={"borderStyle":"none","borderWidth":1,"borderRadius":0,"useBorderColor":false,"borderColor":"#556B81","paddingLeft":0,"paddingTop":0,"paddingRight":0,"paddingBottom":0,"marginLeft":0,"marginTop":0,"marginRight":0,"marginBottom":0};
     // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.

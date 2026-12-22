@@ -1,6 +1,6 @@
 (function () {
     "use strict";
-    const TAG="wzeller-messagestrip-builder-0";
+    const TAG="wzeller-ui5-messagestrip-builder-0";
     const DEFAULTS={"type":"Information","text":"","iconMode":"standard","showCloseButton":false,"customIcon":"","messageVisible":true};
     // All modules use the SAC runtime and its active theme; no second UI5 bootstrap.
     const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);

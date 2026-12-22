@@ -1,9 +1,9 @@
 {
-  "id": "wzeller.messagestrip",
-  "version": "0.3.0",
-  "name": "MessageStrip",
+  "id": "wzeller.ui5.messagestrip",
+  "version": "0.4.0",
+  "name": "UI5 Messagestrip",
   "description": "SAPUI5 MessageStrip für semantische Meldungen mit konfigurierbarem Text, Icon und Schließen-Button.",
-  "newInstancePrefix": "MessageStrip",
+  "newInstancePrefix": "UI5Messagestrip",
   "vendor": "Wolfgang Zeller",
   "eula": "",
   "license": "ISC",
@@ -11,21 +11,21 @@
   "webcomponents": [
     {
       "kind": "main",
-      "tag": "wzeller-messagestrip-0",
-      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/messagestrip/messagestrip.js",
+      "tag": "wzeller-ui5-messagestrip-0",
+      "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/messagestrip/ui5-messagestrip.js",
       "integrity": "",
       "ignoreIntegrity": true
     },
     {
       "kind": "builder",
-      "tag": "wzeller-messagestrip-builder-0",
+      "tag": "wzeller-ui5-messagestrip-builder-0",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/messagestrip/builder-panel.js",
       "integrity": "",
       "ignoreIntegrity": true
     },
     {
       "kind": "styling",
-      "tag": "wzeller-messagestrip-styling-0",
+      "tag": "wzeller-ui5-messagestrip-styling-0",
       "url": "https://wolfgangzeller.github.io/sac-custom-widgets/widgets/messagestrip/styling-panel.js",
       "integrity": "",
       "ignoreIntegrity": true
